@@ -9,6 +9,10 @@ else:
 def decide_parts(rows,missing_bones=()):
  decisions=[];warnings=[];errors=[]
  for row in rows:
+  repair=row.get('skin_weight_repair',{})
+  if repair.get('vertices'):
+   warnings.append(dict(code='CONTROL_WEIGHT_REPAIRED',part=row['id'],vertices=repair['vertices'],
+    detail=row['name']+'：已在导出副本清理 '+str(repair['vertices'])+' 个顶点的少量全局控制骨权重（单点最多 '+format(repair['max_removed_fraction']*100,'.3f')+'%），并归一化原有变形骨权重；请检查局部衣物动作。'))
   old,confidence=classify_material(row['name'],row['head_fraction']);role=old;reason='generic material semantics'
   count=row['vertices'];head=row['head_fraction'];unknown=row.get('unmapped_vertices',0);active=row.get('facial_morph_vertices',0);eyes=row.get('eye_vertices',0)
   if row.get('opacity',1)<=1e-6:
@@ -56,5 +60,10 @@ def validate_report(report,recipe):
   if role!=row['role']:manual.append(dict(part=row['id'],suggested=row['role'],chosen=role))
   if role=='IGNORE':continue
   if row.get('texture_error'):errors.append(dict(code='TEXTURE',part=row['id'],detail=row['texture_error']))
-  if row.get('unmapped_vertices',0):errors.append(dict(code='UNMAPPED_SKIN',part=row['id'],detail=row['unmapped_vertices']))
+  if row.get('unmapped_vertices',0):
+   bones=sorted(row.get('unresolved_bones',{}))
+   detail=row['name']+'（材质 '+str(row['id'])+'）：'+str(row['unmapped_vertices'])+' 个顶点的未映射骨骼权重超过 1%'
+   if bones:detail+='；骨骼：'+', '.join(bones)
+   if 'max_unmapped_weight' in row:detail+='；单点最高 '+format(row['max_unmapped_weight']*100,'.3f')+'%'
+   errors.append(dict(code='UNMAPPED_SKIN',part=row['id'],vertices=row['unmapped_vertices'],bones=bones,detail=detail))
  return dict(errors=errors,manual_material_overrides=manual,eye_roots={['L','R'][s]:n for s,n in roots.items()},eye_influences=len(groups),human_review=['部件分类与默认隐藏/独立道具处理','正侧斜脸型、开闭眼与视线','头颈接缝、手脚、衣装和动作','源模型许可与发布范围'])

@@ -1,0 +1,91 @@
+{
+  "version": "0.4.9",
+  "runtime": "0.3.17",
+  "date": "2026-12-01",
+  "unit_tests": 13,
+  "full_exports": [
+    "failed_snapshot_replay",
+    "fresh_pmx_import"
+  ],
+  "full_exports_success": true,
+  "original_scene_preserved": true,
+  "original_snapshot_unchanged": true,
+  "preservation": {
+    "geometry_arrays_identical": 128,
+    "weights_checked": 54266,
+    "changed_vertex_rows": 26,
+    "unchanged_rows": 54240,
+    "group_expressions_unchanged": true,
+    "physics_source_unchanged": true
+  },
+  "legacy_inspect_repaired_vertices": 26,
+  "normal_weight_regression": {
+    "ganyu": {
+      "changed": 0,
+      "preflight_errors": 0,
+      "unaffected_rows_identical": true
+    },
+    "rossi": {
+      "changed": 0,
+      "preflight_errors": 0,
+      "unaffected_rows_identical": true
+    },
+    "leviathan": {
+      "changed": 0,
+      "preflight_errors": 0,
+      "unaffected_rows_identical": true
+    },
+    "shimakaze": {
+      "changed": 0,
+      "preflight_errors": 0,
+      "unaffected_rows_identical": true
+    }
+  },
+  "shape_roundtrips": [
+    {
+      "channels": 115,
+      "vertices": 2685,
+      "max_delta_error": 8.677614948512856e-10,
+      "max_neutral_error": 4.658413300274724e-09
+    },
+    {
+      "channels": 115,
+      "vertices": 2685,
+      "max_delta_error": 8.677614948512856e-10,
+      "max_neutral_error": 4.658413300274724e-09
+    }
+  ],
+  "native": [
+    {
+      "test": "studio-poses",
+      "completed": true,
+      "exit_confirmed": true,
+      "screenshots": 200,
+      "geometry_checks": 112,
+      "all_geometry_finite": true,
+      "color_report": "head=RGBA(0.906, 0.678, 0.612, 1.000) body=RGBA(1.000, 0.886, 0.855, 1.000) warmTarget=RGBA(0.906, 0.678, 0.612, 1.000) headSamples=1202776 bodySamples=756 bodySampleThreshold=0.4787016 patches=2 globalSkin=False linearGain=(1.0, 1.0, 1.0) clipped=0/0",
+      "dynamic_chains": 31
+    },
+    {
+      "test": "maker-load",
+      "completed": true,
+      "exit_confirmed": true,
+      "screenshots": 3,
+      "geometry_checks": 0,
+      "all_geometry_finite": null,
+      "color_report": "head=RGBA(0.906, 0.678, 0.612, 1.000) body=RGBA(1.000, 0.886, 0.855, 1.000) warmTarget=RGBA(0.906, 0.678, 0.612, 1.000) headSamples=1202776 bodySamples=756 bodySampleThreshold=0.4787016 patches=2 globalSkin=False linearGain=(1.0, 1.0, 1.0) clipped=0/0",
+      "dynamic_chains": 31
+    }
+  ],
+  "package_source_files_verified": 119,
+  "game_assets_distributed": false,
+  "source_specific_patches": false,
+  "full_calibration_rerun": false,
+  "existing_048_card_runtime_regression": {
+    "model": "rossi",
+    "ready": true,
+    "exit_confirmed": true,
+    "body_sampling_fallback_triggered": false,
+    "color_report": "head=RGBA(0.776, 0.635, 0.580, 1.000) body=RGBA(1.000, 0.894, 0.863, 1.000) warmTarget=RGBA(0.776, 0.635, 0.580, 1.000) headSamples=364254 bodySamples=465 bodySampleThreshold=0.7 patches=2 globalSkin=False linearGain=(1.0, 1.0, 1.0) clipped=0/0"
+  }
+}

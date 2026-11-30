@@ -160,6 +160,7 @@ def prepare(directory, job, recipe):
     from source_semantics import eye_mapping
     from source_morphs import resolve, target_morph
     from preflight import decide_parts, validate_report
+    from skin_weights import repair as repair_skin_weights, part_evidence
     metadata, arm, meshes = load_library(directory)
     bake_bone_morphs(arm, meshes, metadata['semantics']['bone_morphs'])
     scale = arm.matrix_world.to_scale()
@@ -177,6 +178,7 @@ def prepare(directory, job, recipe):
     channels = interface['face_channels']+interface['brow_channels']
     images = restore_images(metadata, directory)
     parts, rows, overrides, arrays = [], [], {}, {}
+    skin_audits = []
     parents = {b['name']:b['parent'] for b in bones}
     texture_dir = job/'snapshot-textures'
     texture_dir.mkdir(parents=True, exist_ok=True)
@@ -193,6 +195,9 @@ def prepare(directory, job, recipe):
                      if g.weight>1e-8 and source_obj.vertex_groups[g.group].name in parents]
                 total=sum(w for _,w in row)
                 weights.append([(n,w/total) for n,w in row] if total>1e-8 else [])
+            weights, skin_audit = repair_skin_weights(bones, mapping, weights,
+                [tuple(t.vertices) for t in mesh.loop_triangles], recipe['bone_overrides'])
+            skin_audits.append(dict(object=source_obj.name, **skin_audit))
             for material_index in sorted({t.material_index for t in mesh.loop_triangles}):
                 material = source_obj.data.materials[material_index]
                 spec = metadata['materials'][material.name]
@@ -248,7 +253,7 @@ def prepare(directory, job, recipe):
                     tex = mat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image=image
                     mat.node_tree.links.new(tex.outputs['Color'],bs.inputs['Base Color'])
                     mat.node_tree.links.new(tex.outputs['Alpha'],bs.inputs['Alpha'])
-                head_count=eye_count=unmapped=0; unresolved={}
+                head_count=eye_count=unmapped=0; unresolved={}; max_unmapped_weight=0.
                 for original_id in original_ids:
                     hw=ew=bad=total=0.
                     for name, weight in weights[original_id]:
@@ -261,6 +266,7 @@ def prepare(directory, job, recipe):
                         if parent not in mapping:bad+=weight;unresolved[name]=unresolved.get(name,0)+1
                         elif mapping[parent]=='cf_j_head':hw+=weight
                     if total<1e-8:bad=1;unresolved['无骨骼权重']=unresolved.get('无骨骼权重',0)+1
+                    max_unmapped_weight=max(max_unmapped_weight,bad)
                     head_count+=hw>.8;eye_count+=ew>.01;unmapped+=bad>.01
                 active=np.zeros(len(original_ids),bool)
                 sk=obj.data.shape_keys
@@ -272,6 +278,7 @@ def prepare(directory, job, recipe):
                 fraction=head_count/len(original_ids);role,confidence=classify_material(spec['name'],fraction)
                 rows.append(dict(id=key,name=spec['name'],object=obj.name,texture=path,texture_exists=bool(path),vertices=len(original_ids),
                                  role=role,confidence=confidence,head_fraction=fraction,unresolved_bones=unresolved,unmapped_vertices=int(unmapped),
+                                 max_unmapped_weight=max_unmapped_weight,skin_weight_repair=part_evidence(skin_audit,original_ids),
                                  eye_vertices=int(eye_count),facial_morph_vertices=int(active.sum()),surface_area=float(sum(p.area for p in new_mesh.polygons)),
                                  opacity=spec['opacity'],texture_error=None,bounds=[positions[original_ids].min(0).tolist(),positions[original_ids].max(0).tolist()],
                                  source_object=source_obj.name,source_material=material.name))
@@ -284,6 +291,7 @@ def prepare(directory, job, recipe):
                 parts.append(obj)
         finally:
             bpy.data.meshes.remove(mesh)
+    write_json(job/'skin-weight-repair.json',dict(schema=1,objects=skin_audits,source_scene_modified=False))
     automation=decide_parts(rows,missing)
     available=set(groups)
     for obj in parts:

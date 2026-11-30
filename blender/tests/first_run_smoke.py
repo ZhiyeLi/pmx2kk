@@ -16,7 +16,7 @@ bpy.ops.preferences.addon_enable(module='pmx2kk_export')
 import pmx2kk_export as addon
 ROOT=Path(addon.__file__).resolve().parent
 assert ROOT != (Path(__file__).resolve().parents[1]/'pmx2kk_export').resolve()
-assert tuple(addon.bl_info['version'])==(0,4,8)
+assert tuple(addon.bl_info['version'])==(0,4,9)
 if config.get('environment'):
  # Export-only regression may reuse a separately verified local calibration.
  # Omit this option for the full empty-environment setup acceptance test.

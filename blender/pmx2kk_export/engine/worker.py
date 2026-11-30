@@ -54,7 +54,8 @@ def inspect(r,job):
     groups=load_groups(r['source'],Path(r['mmd'])/'core/pmx/__init__.py')
     channels=read_json(Path(__file__).parent/'data/kk-source-head-interface.json')
     channels=channels['face_channels']+channels['brow_channels']
-    parts=[];matrows=[];material_id=0;bone_table={b['name']:b for b in bones}
+    from skin_weights import repair as repair_skin_weights, part_evidence
+    parts=[];matrows=[];material_id=0;bone_table={b['name']:b for b in bones};skin_audits=[]
     for mesh in meshes:
         bpy.ops.object.select_all(action='DESELECT');mesh.select_set(True);bpy.context.view_layer.objects.active=mesh
         bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.separate(type='MATERIAL');bpy.ops.object.mode_set(mode='OBJECT')
@@ -70,7 +71,15 @@ def inspect(r,job):
                     texpath,repair=resolve_texture(texpath,Path(r['source']).parent)
                     if repair:texture=bpy.data.images.load(texpath,check_existing=False)
                 except ValueError as e:texture_error=str(e)
-            unresolved={};unmapped_vertices=0;head_count=0;eye_count=0
+            obj.data.calc_loop_triangles()
+            source_weights=[[(obj.vertex_groups[g.group].name,float(g.weight)) for g in v.groups if g.weight>1e-8 and obj.vertex_groups[g.group].name in bone_table] for v in obj.data.vertices]
+            repaired,skin_audit=repair_skin_weights(bones,mapping,source_weights,[tuple(t.vertices) for t in obj.data.loop_triangles],r.get('bone_overrides'))
+            for change in skin_audit['changes']:
+                vi=change['vertex']
+                for group in [g.group for g in obj.data.vertices[vi].groups]:obj.vertex_groups[group].remove([vi])
+                for name,weight in repaired[vi]:obj.vertex_groups[name].add([vi],weight,'REPLACE')
+            skin_audits.append(dict(part=str(material_id),material=original,**skin_audit))
+            unresolved={};unmapped_vertices=0;head_count=0;eye_count=0;max_unmapped_weight=0.
             for v in obj.data.vertices:
                 hw=0.;ew=0.;bad=0.
                 for g in v.groups:
@@ -82,7 +91,7 @@ def inspect(r,job):
                         seen.add(parent);parent=bone_table[parent]['parent']
                     if parent not in mapping:unresolved[n]=unresolved.get(n,0)+1;bad+=g.weight
                     elif mapping[parent]=='cf_j_head':hw+=g.weight
-                head_count+=hw>.8;eye_count+=ew>.01;unmapped_vertices+=bad>.01
+                head_count+=hw>.8;eye_count+=ew>.01;unmapped_vertices+=bad>.01;max_unmapped_weight=max(max_unmapped_weight,bad)
             fraction=head_count/max(1,len(obj.data.vertices));role,confidence=classify_material(original,fraction)
             sk=obj.data.shape_keys.key_blocks if obj.data.shape_keys else []
             available={k.name:k for k in sk};active=np.zeros(len(obj.data.vertices),bool)
@@ -97,7 +106,7 @@ def inspect(r,job):
             mat.name='pmx2kk_mat_'+key
             coords=[obj.matrix_world@v.co for v in obj.data.vertices]
             matrows.append(dict(id=key,name=original,object=obj.name,texture=texpath,texture_exists=bool(texpath and Path(texpath).is_file()),
-                vertices=len(coords),role=role,confidence=confidence,head_fraction=fraction,unresolved_bones=unresolved,unmapped_vertices=int(unmapped_vertices),eye_vertices=int(eye_count),facial_morph_vertices=int(active.sum()),surface_area=surface_area,opacity=opacity,texture_resolution=repair,texture_error=texture_error,
+                vertices=len(coords),role=role,confidence=confidence,head_fraction=fraction,unresolved_bones=unresolved,unmapped_vertices=int(unmapped_vertices),max_unmapped_weight=max_unmapped_weight,skin_weight_repair=part_evidence(skin_audit,range(len(coords))),eye_vertices=int(eye_count),facial_morph_vertices=int(active.sum()),surface_area=surface_area,opacity=opacity,texture_resolution=repair,texture_error=texture_error,
                 bounds=[[min(v[i] for v in coords) for i in range(3)],[max(v[i] for v in coords) for i in range(3)]]))
             # Simple export/preview material with original diffuse atlas.
             mat.use_nodes=True;mat.node_tree.nodes.clear();out=mat.node_tree.nodes.new('ShaderNodeOutputMaterial');bs=mat.node_tree.nodes.new('ShaderNodeBsdfPrincipled')
@@ -120,6 +129,7 @@ def inspect(r,job):
         for c in list(obj.users_collection):c.objects.unlink(obj)
         collection.objects.link(obj)
     from preflight import decide_parts,validate_report
+    write_json(job/'skin-weight-repair.json',dict(schema=1,objects=skin_audits,source_scene_modified=False))
     automation=decide_parts(matrows,missing)
     report=dict(source=r['source'],identity=r['identity'],baked_bone_morphs=baked_bone_morphs,bones=bones,bone_mapping=mapping,anchors=anchors,missing_bones=missing,
         materials=matrows,vertices=sum(len(o.data.vertices) for o in parts),blender=bpy.app.version_string)
