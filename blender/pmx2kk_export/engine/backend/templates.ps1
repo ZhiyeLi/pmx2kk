@@ -14,7 +14,11 @@ foreach($spec in $specs) {
  $editor=New-Object UnityPlugin.Unity3dEditor ($parser,$false);$names=$editor.GetAssetNames($false)
  $va=Open-Prefab $parser $editor $names $spec[2]
  $anim=New-Object UnityPlugin.AnimatorEditor $va
- [UnityPlugin.Plugins]::ExportFbx($va,[object[]]$anim.Meshes.ToArray(),[object[]]@(),0,0,$false,0.25,$false,(Join-Path $out 'template.fbx'),'.fbx',$true,$true,$true,1.0,$true,$false,$false)
+ $method=@([UnityPlugin.Plugins].GetMethods() | Where-Object {$_.Name -eq 'ExportFbx' -and $_.GetParameters()[0].ParameterType.Name -eq 'Animator'})[0]
+ $values=@{animator=$va;meshes=[object[]]$anim.Meshes.ToArray();animationClips=[object[]]@();animationParsers=[object[]]@();startKeyframe=0;endKeyframe=0;linear=$false;EulerFilter=$false;filterPrecision=0.25;streamInterpolation=$false;path=(Join-Path $out 'template.fbx');exportFormat='.fbx';allFrames=$true;allBones=$true;skins=$true;boneSize=[single]1.0;morphs=$true;flatInbetween=$false;compatibility=$false}
+ $parameters=$method.GetParameters();$invokeArgs=New-Object object[] $parameters.Length
+ for($argument=0;$argument -lt $parameters.Length;$argument++){if(-not $values.ContainsKey($parameters[$argument].Name)){throw 'Unknown SB3 FBX parameter'};$value=$values[$parameters[$argument].Name];$invokeArgs[$argument]=[System.Management.Automation.LanguagePrimitives]::ConvertTo($value,$parameters[$argument].ParameterType)}
+ $null=$method.Invoke($null,$invokeArgs)
  $frames=foreach($f in $anim.Frames){[PSCustomObject]@{name=$f.m_GameObject.instance.m_Name}}
  $frames | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'frames.json') -Encoding UTF8
  $parser.Dispose()

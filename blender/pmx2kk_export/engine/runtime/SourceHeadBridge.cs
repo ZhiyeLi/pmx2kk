@@ -6,7 +6,7 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 namespace PMX2KK {
- [BepInPlugin("local.pmx2kk.sourceheadbridge","PMX2KK source head bone bridge","0.3.15")]
+ [BepInPlugin("local.pmx2kk.sourceheadbridge","PMX2KK source head bone bridge","0.3.16")]
  public sealed class SourceHeadBridge:BaseUnityPlugin {
   const string Prefix="PMX2KK_BODY_";
   void Awake(){
@@ -23,7 +23,7 @@ namespace PMX2KK {
    harmony.Patch(typeof(DynamicBone).GetMethod("ApplyParticlesToTransforms",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeApply")));
    harmony.Patch(typeof(DynamicBone).GetMethod("UpdateParticles2",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeNativeConstraints")),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterNativeConstraints")));
    harmony.Patch(typeof(DynamicBone).GetMethod("UpdateParticles1",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),null,new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterNativeIntegration")));
-   Logger.LogInfo("Source head bridge 0.3.15: named body bindings; stable source head basis after native shape refresh");
+   Logger.LogInfo("Source head bridge 0.3.16: named body bindings; stable source head basis after native shape refresh");
   }
   static void BeforeReload(ChaControl __instance){var bridge=__instance.GetComponent<Integration35>();if(bridge!=null)bridge.SuspendForReload();}
   float nextScan;

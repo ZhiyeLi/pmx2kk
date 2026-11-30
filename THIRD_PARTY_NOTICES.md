@@ -6,10 +6,34 @@
 in `pmx2kk/vendor/msgpack/LICENSE`. No changes were made to these vendored files
 for this release. Upstream: <https://github.com/msgpack/msgpack-python>.
 
-Blender, mmd_tools, SB3Utility, BepInEx, BepisPlugins, OverlayMods and Koikatsu
-are separately obtained dependencies. Their source code, executable files,
-game bundles and Studio material templates are not included in this release.
-Their respective licenses and terms continue to apply.
+Blender, mmd_tools, SB3Utility and Koikatsu are separately obtained. The setup
+wizard downloads the pinned SB3Utility archive from its author's release;
+SB3Utility binaries and game assets are not redistributed by this project.
+
+Version 0.4.6 additionally redistributes unmodified official releases of
+BepInEx (MIT), BepisPlugins (LGPL-3.0), IllusionModdingAPI / KKAPI (LGPL-3.0),
+ABMX (LGPL-3.0), BepInEx.ConfigurationManager (LGPL-3.0),
+XUnity.ResourceRedirector / Common (MIT), and LitJSON (Unlicense).
+Their exact versions, original release URLs and SHA-256 hashes are in
+`blender/pmx2kk_export/setup/dependencies.lock.json`; license texts are in
+`blender/pmx2kk_export/setup/licenses/` and both binary packages.
+The separate `PMX2KK-Dependency-Sources-0.4.6.zip` release asset supplies their
+corresponding tagged source archives, including the BepInEx.Harmony submodule.
+`source-packages.json` records source hashes and original URLs. Upstream build
+instructions and original copyright notices remain in those archives.
+
+Transitive components include Harmony / HarmonyX (MIT), BepInEx.Harmony (MIT),
+Mono.Cecil (MIT), MonoMod (MIT), UnityDoorstop (LGPL-2.1), and SharpZipLib
+0.86.0.518 (GPL-2.0 with the upstream linking exception). Their license texts
+and source archives are also supplied. The standalone 7zr.exe reduced decoder
+26.04 identifies itself as public domain; its author is Igor Pavlov, source
+is the 7-Zip LZMA SDK. This project does not modify these binaries.
+
+These components remain separate DLLs/programs. Their licenses permit their
+own modification and replacement; the project's noncommercial terms do not
+restrict rights granted by the third-party licenses, including debugging
+modified LGPL components. No license for third-party software is replaced by
+the project license.
 
 The noncommercial license in the repository root applies only to original
 pmx2KK work. It does not relicense msgpack or any external dependency. Model
@@ -25,6 +49,6 @@ game content; their original terms continue to apply.
 The same msgpack implementation and its upstream notice are also retained in
 `blender/pmx2kk_export/engine/vendor/msgpack/`. The Blender package includes the
 full Apache 2.0 license separately. The runtime DLL contains only project code;
-KK, Unity, BepInEx, Harmony, KKAPI, ABMX and LitJSON assemblies remain external.
+KK and Unity game assemblies remain external; the openly licensed dependencies are distributed separately as described above.
 VRM Add-on export workflows informed the scene adapter design; no VRM source
 code is bundled.

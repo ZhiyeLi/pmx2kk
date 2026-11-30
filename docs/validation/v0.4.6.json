@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-30",
+  "addon": "0.4.6",
+  "runtime": "0.3.16",
+  "platform": "Windows x64 / Blender 4.5.0 / original KK Unity 5.6.2",
+  "package_verification": {
+    "package_sha256": "97bdb0595b0b442249ba618bf18fc61ddc77537bdbf874330d071959f35f1832",
+    "source_files_verified": 114,
+    "fresh_install": true,
+    "enabled": true,
+    "disabled": true,
+    "private_config_absent": true
+  },
+  "calibration": {
+    "neutral_restore_error": 3.3329999999942572e-06,
+    "body_parameters": 44,
+    "body_bones": 705,
+    "head_bones": 183,
+    "source": "fresh local game measurements"
+  },
+  "fresh_profile": true,
+  "fresh_game_plugins": true,
+  "private_calibration_used": false,
+  "end_to_end_package_sha256": "97356d5db6204645be55c8db8df210837ee67722c33f603bfa1ab01ed693bd08",
+  "final_package_only_difference": "Export UI guard while setup runs; separately covered by package_install.py",
+  "live_scene_preserved": true,
+  "game_cases": [
+    {
+      "mode": "studio",
+      "frames": 240,
+      "duration": 4.062212,
+      "max_position_overwrite": 0,
+      "max_scale_overwrite": 0,
+      "eye_ranges": [
+        0.95726764,
+        0.9565527819999999,
+        0.538955517
+      ],
+      "mouth_cases": 86,
+      "dynamic_chains": 20,
+      "native_physics_bones": 10,
+      "gaze_bindings": 2,
+      "neutral_rebind_error": 1.194564163142786e-07
+    },
+    {
+      "mode": "maker",
+      "frames": 240,
+      "duration": 4.21039772,
+      "max_position_overwrite": 0,
+      "max_scale_overwrite": 0,
+      "eye_ranges": [
+        0.922051907,
+        0.9221223000000001,
+        0.43955780600000005
+      ],
+      "mouth_cases": 86,
+      "dynamic_chains": 20,
+      "native_physics_bones": 10,
+      "gaze_bindings": 2,
+      "neutral_rebind_error": 1.194564163142786e-07
+    }
+  ],
+  "helper_tests": 5,
+  "limits": [
+    "Same Windows host; no fresh OS VM",
+    "One PMX fixture in this release test",
+    "No new full character-library or extreme-physics quality claim"
+  ]
+}

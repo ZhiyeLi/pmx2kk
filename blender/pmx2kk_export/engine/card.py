@@ -67,6 +67,10 @@ def create_card(r,job,out):
     if parameter.get('sex')!=1:raise ValueError('第一版需要原版 KK 女性基础卡')
     custom=Reader(blocks['Custom']);face=unpack(custom.blob());body=unpack(custom.blob());hair=unpack(custom.blob());ids=r['identity']['ids']
     face['headId']=ids['face'];hair['parts'][1]['id']=ids['hair']
+    # The exported hair contains the full source hairstyle. A freshly generated
+    # Maker base card may have stock back/side/extension hair; do not retain it.
+    for index,part in enumerate(hair['parts']):
+        if index!=1:part['id']=ids['hair'] if index==0 else 0
     # Solve native controls against this PMX's authored head basis. OFF retains
     # the neutral template values; another character's settings are never reused.
     from facefit import load_solution
@@ -90,11 +94,11 @@ def create_card(r,job,out):
     retained=[]
     for b in old_info:
         info=unpack(b);prop=info['Property']
-        if prop in ['ChaFileFace.headId','ChaFileFace.Pupil1','ChaFileFace.Pupil2','ChaFileHair.HairFront'] or prop.startswith('outfit'):continue
+        if prop in ['ChaFileFace.headId','ChaFileFace.Pupil1','ChaFileFace.Pupil2'] or prop.startswith(('ChaFileHair.','outfit')):continue
         retained.append(b)
     def ref(kind,prop,category):
         return pack(dict(ModID=r['identity']['guid'],Slot=ids[kind],LocalSlot=ids[kind],Property=prop,CategoryNo=category,Author='Local PMX adaptation',Website=None,Name=r['name']+' pmx2KK'))
-    refs=retained+[ref('face','ChaFileFace.headId',100),ref('hair','ChaFileHair.HairFront',102)]
+    refs=retained+[ref('face','ChaFileFace.headId',100),ref('hair','ChaFileHair.HairFront',102),ref('hair','ChaFileHair.HairBack',101)]
     refs.extend([ref('iris_l','ChaFileFace.Pupil1',408),ref('iris_r','ChaFileFace.Pupil2',408)])
     coords=unpack(blocks['Coordinate']);converted=[]
     for index,data in enumerate(coords):

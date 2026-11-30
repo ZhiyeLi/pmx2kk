@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sb3",
+    "repository": "enimaroah/SB3Utility",
+    "tag": "21.0.3",
+    "name": "SB3UGS_v21.0.3.7z",
+    "url": "https://github.com/enimaroah/SB3Utility/releases/download/21.0.3/SB3UGS_v21.0.3.7z",
+    "sha256": "c3151df1b1a8bab7ce313809ce176f295a0f11aa5f4c496a9defd5896cd40ead",
+    "size": 6608467
+  },
+  {
+    "id": "bepinex",
+    "repository": "BepInEx/BepInEx",
+    "tag": "v5.4.23.6",
+    "name": "BepInEx_win_x64_5.4.23.6.zip",
+    "url": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
+    "sha256": "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755",
+    "size": 642076
+  },
+  {
+    "id": "bepis",
+    "repository": "IllusionMods/BepisPlugins",
+    "tag": "r21.1.4.1",
+    "name": "KK_BepisPlugins_r21.1.4.1.zip",
+    "url": "https://github.com/IllusionMods/BepisPlugins/releases/download/r21.1.4.1/KK_BepisPlugins_r21.1.4.1.zip",
+    "sha256": "331a49722d3d7a65d78192a8b61fd9539e13346f5989038c77733fcb43c952be",
+    "size": 431372
+  },
+  {
+    "id": "api",
+    "repository": "IllusionMods/IllusionModdingAPI",
+    "tag": "v1.48.1",
+    "name": "KK_ModdingAPI_v1.48.1.zip",
+    "url": "https://github.com/IllusionMods/IllusionModdingAPI/releases/download/v1.48.1/KK_ModdingAPI_v1.48.1.zip",
+    "sha256": "66df949c7b48acdf18aacc222cbf150017b1f5a54836788a5df47384cf14da2b",
+    "size": 297294
+  },
+  {
+    "id": "abmx",
+    "repository": "ManlyMarco/ABMX",
+    "tag": "v5.2.3",
+    "name": "KKABMX_v5.2.3.zip",
+    "url": "https://github.com/ManlyMarco/ABMX/releases/download/v5.2.3/KKABMX_v5.2.3.zip",
+    "sha256": "8a319f6a0cd738a6ed971120e38a7cd2b6cd421a6d1ecd7d6b2da612de5b91a6",
+    "size": 72955
+  },
+  {
+    "id": "redirector",
+    "repository": "bbepis/XUnity.AutoTranslator",
+    "tag": "v5.6.3.1",
+    "name": "XUnity.ResourceRedirector-BepInEx-2.1.0.zip",
+    "url": "https://github.com/bbepis/XUnity.AutoTranslator/releases/download/v5.6.3.1/XUnity.ResourceRedirector-BepInEx-2.1.0.zip",
+    "sha256": "7ddd135ac9e28882d0522cbc2628fcd62f4ead332b2734c2ae103834df37a726",
+    "size": 98672
+  },
+  {
+    "id": "configmanager",
+    "repository": "BepInEx/BepInEx.ConfigurationManager",
+    "tag": "v19.1",
+    "name": "BepInEx.ConfigurationManager_BepInEx5_v19.1.zip",
+    "url": "https://github.com/BepInEx/BepInEx.ConfigurationManager/releases/download/v19.1/BepInEx.ConfigurationManager_BepInEx5_v19.1.zip",
+    "sha256": "dc10b1e7435dd3e0d32658b3f0f4230ddd71750164963b1095deca3bc3a98275",
+    "size": 75086
+  },
+  {
+    "id": "litjson",
+    "repository": "LitJSON/litjson",
+    "tag": "0.19.0",
+    "name": "LitJson.0.19.0.nupkg",
+    "url": "https://github.com/LitJSON/litjson/releases/download/0.19.0/LitJson.0.19.0.nupkg",
+    "sha256": "36d4d13f28985013d42a30ff93efabd8e5d94cf036c61221c4f67c26c390c5f6",
+    "size": 352418
+  }
+]

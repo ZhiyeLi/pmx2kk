@@ -27,3 +27,6 @@ local-settings.json
 blender/reports/
 *.npz
 *.bin
+
+# Downloaded, checksum-verified third-party release inputs (shipped in release ZIPs)
+blender/pmx2kk_export/setup/packages/

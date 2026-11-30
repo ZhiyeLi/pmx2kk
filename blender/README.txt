@@ -1,12 +1,13 @@
-PMX2KK Scene Export 0.4.5
+PMX2KK Scene Export 0.4.6
 Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
 
 安装
 在 Blender：编辑 → 偏好设置 → 插件 → 从磁盘安装，选择 output 中的 ZIP 并启用。
 首次导入 PMX 需要安装并启用 MMD Tools。已经有角色的 .blend 可以直接选择骨架导出。
-通用安装包需在插件设置中点击一次“载入转换环境”，选择环境 JSON。
-环境 JSON 记录 KK、SB3Utility、材质模板、基础女性卡与目标游戏校准文件。
-安装包不包含游戏文件、模型、贴图或目标游戏的校准资产。
+点击“首次配置：选择 KK 并自动准备环境”，选择自己的 KK 根目录，等待完成。
+依赖随包提供；SB3Utility 固定版本从上游 GitHub 自动下载并校验。首次配置需要联网。
+基础女性卡、材质模板、校准数据从自己的游戏自动生成，不需要开发机环境 JSON。
+详细步骤和失败日志位置见 SETUP.md。
 
 日常操作
 1. 在 3D 视图右侧 KK 面板点击“导入 PMX”（也可以使用 文件 → 导入）。
@@ -17,10 +18,10 @@ Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
 
 安装到 KK
 zipmod 放入 KK/mods，PNG 放入 KK/UserData/chara/female。
-游戏需要 BepInEx、Sideloader、ExtendedSave、KKAPI、KKABMX、LitJSON 等已校准运行环境。
+点击“打开 KK 运行依赖”，将目录内容复制到 KK 根目录，即可安装所需游戏插件。
 保形头模还需要 PMX2KK.SourceHeadBridge.dll。导出目录的 PMX2KK-Runtime 子目录提供该 DLL，
-将所需版本复制到 KK/BepInEx/plugins；仅保留一份同名插件。本版需要 0.3.15 运行库，请替换旧版后重启游戏。
-本轮是衣物跟随回退与次级物理平滑更新：已有 PNG 与 zipmod 无需重新导出。
+将所需版本复制到 KK/BepInEx/plugins；仅保留一份同名插件。本版需要 0.3.16 运行库，请替换旧版后重启游戏。
+本轮修复首次配置与发布依赖：运行库更新至 0.3.16，已有 PNG 与 zipmod 无需重新导出。
 导出器不会向游戏目录安装文件。整个衣装沿用当前转换内核，占用一个上衣槽。
 
 可编辑内容

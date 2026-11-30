@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,4,5),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,4,6),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -12,6 +12,7 @@ from pathlib import Path
 import bpy
 from bpy.props import StringProperty, BoolProperty, FloatProperty, EnumProperty, PointerProperty, CollectionProperty, IntProperty
 from bpy_extras.io_utils import ImportHelper, ExportHelper
+from . import setup_ui
 from .common import ROOT, ROLES, read_json, write_json, sha256, safe_name, dependency_errors, stop_process, attach_process_job, release_process_job
 from .scene_capture import find_armature, capture, members, semantic_metadata
 
@@ -66,9 +67,10 @@ class KKPreferences(bpy.types.AddonPreferences):
     def draw(self,context):
         l=self.layout
         l.label(text='Windows · Blender 4.5 LTS · 原版 KK')
-        l.operator('pmx2kk_scene.load_environment',icon='FILE_FOLDER')
+        setup_ui.draw(l)
+        l.operator('pmx2kk_scene.load_environment',text='高级：载入已有环境',icon='FILE_FOLDER')
         errors=dependency_errors(configuration(context))
-        l.label(text='转换环境就绪' if not errors else '请载入本机转换环境配置',icon='CHECKMARK' if not errors else 'ERROR')
+        l.label(text='转换环境就绪' if not errors else '请点击首次配置，选择自己的 KK 目录',icon='CHECKMARK' if not errors else 'ERROR')
         l.prop(self,'show_paths')
         if self.show_paths:
             for key in CONFIG_KEYS:l.prop(self,key)
@@ -168,6 +170,7 @@ def poll_jobs():
 
 def begin_export(context,target):
     if JOBS:raise ValueError('已有导出任务正在运行')
+    if setup_ui.TASK:raise ValueError('请等待环境准备完成后再导出')
     if bpy.app.version[:2]!=(4,5):raise ValueError('请使用 Blender 4.5 LTS')
     config=configuration(context);errors=dependency_errors(config)
     if errors:raise ValueError('；'.join(errors))
@@ -263,9 +266,9 @@ class KK_PT_main(bpy.types.Panel):
         except ValueError:arm=None
         if arm:
             s=arm.pmx2kk_character;l.prop(s,'display_name')
-            row=l.row();row.enabled=not JOBS;row.operator('export_scene.pmx2kk_character',text='导出 KK 人物',icon='EXPORT')
+            row=l.row();row.enabled=not JOBS and setup_ui.TASK is None;row.operator('export_scene.pmx2kk_character',text='导出 KK 人物',icon='EXPORT')
         else:l.label(text='导入角色，或选中已有角色骨架')
-        if dependency_errors(configuration(context)):l.operator('pmx2kk_scene.load_environment',icon='SETTINGS')
+        setup_ui.draw(l)
         if LAST:
             box=l.box();message=LAST.get('message','')
             for start in range(0,min(len(message),300),30):box.label(text=message[start:start+30])
@@ -298,7 +301,7 @@ class KK_PT_main(bpy.types.Panel):
 
 def menu_import(self,context):self.layout.operator(KK_OT_import.bl_idname,text='PMX 角色（用于 KK）')
 def menu_export(self,context):self.layout.operator(KK_OT_export.bl_idname,text='KK 人物（.zipmod + .png）')
-CLASSES=(KKPreferences,KKExpression,KKCharacter,KK_OT_environment,KK_OT_import,KK_OT_export,KK_OT_cancel,KK_OT_open,KK_OT_expression,KK_PT_main)
+CLASSES=setup_ui.CLASSES+(KKPreferences,KKExpression,KKCharacter,KK_OT_environment,KK_OT_import,KK_OT_export,KK_OT_cancel,KK_OT_open,KK_OT_expression,KK_PT_main)
 
 
 def register():
@@ -309,6 +312,9 @@ def register():
 
 
 def unregister():
+    if setup_ui.TASK:
+        process,folder,log=setup_ui.TASK;stop_process(process);release_process_job(process);log.close();setup_ui.TASK=None
+    if bpy.app.timers.is_registered(setup_ui.poll):bpy.app.timers.unregister(setup_ui.poll)
     for entry in JOBS.values():stop_process(entry['process']);release_process_job(entry['process']);entry['log'].close()
     JOBS.clear()
     if bpy.app.timers.is_registered(poll_jobs):bpy.app.timers.unregister(poll_jobs)

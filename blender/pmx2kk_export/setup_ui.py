@@ -1,0 +1,96 @@
+"""First-run setup UI; the current character scene is never changed."""
+import os,subprocess
+from pathlib import Path
+import bpy
+from bpy.props import StringProperty
+from .common import ROOT,write_json,read_json,attach_process_job,stop_process,release_process_job
+TASK=None
+LAST={}
+
+def poll():
+    global TASK,LAST
+    if TASK is None:return None
+    process,folder,log=TASK
+    try:
+        if (folder/'status.json').is_file():LAST=read_json(folder/'status.json')
+        if process.poll() is not None:
+            try:
+                if process.returncode==0 and LAST.get('phase')=='complete':
+                    from . import preferences,CONFIG_KEYS
+                    prefs=preferences(bpy.context)
+                    if prefs is None:raise RuntimeError('插件未启用，环境已保存在 '+str(folder/'environment.json'))
+                    for key in CONFIG_KEYS:setattr(prefs,key,LAST['config'][key])
+                    bpy.ops.wm.save_userpref()
+                elif LAST.get('phase')!='error':LAST=dict(phase='error',message='环境准备失败，请查看 '+str(folder/'setup.log'))
+            finally:
+                release_process_job(process);log.close();TASK=None
+    except Exception as exc:LAST=dict(phase='error',message=str(exc))
+    for window in bpy.context.window_manager.windows:
+        for area in window.screen.areas:area.tag_redraw()
+    return 1.0 if TASK else None
+
+class KK_OT_setup(bpy.types.Operator):
+    bl_idname='pmx2kk_scene.setup_environment';bl_label='首次配置：选择 KK 并自动准备环境'
+    directory:StringProperty(subtype='DIR_PATH')
+    filter_folder:bpy.props.BoolProperty(default=True,options={'HIDDEN'})
+    @classmethod
+    def poll(cls,context):
+        from . import JOBS
+        return TASK is None and not JOBS
+    def invoke(self,context,event):context.window_manager.fileselect_add(self);return {'RUNNING_MODAL'}
+    def execute(self,context):
+        global TASK,LAST
+        try:
+            game=Path(self.directory).resolve()
+            if not (game/'Koikatu.exe').is_file():raise ValueError('请选择含 Koikatu.exe 的原版 KK 根目录')
+            folder=Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment',create=True))
+            request=folder/'setup-request.json';write_json(request,dict(game=str(game),workspace=str(folder)))
+            for name in ['status.json']:
+                path=folder/name
+                if path.exists():path.unlink()
+            env=os.environ.copy()
+            for key,part in [('BLENDER_USER_CONFIG','config'),('BLENDER_USER_SCRIPTS','scripts'),('BLENDER_USER_EXTENSIONS','extensions')]:
+                path=folder/'worker-profile'/part;path.mkdir(parents=True,exist_ok=True);env[key]=str(path)
+            log=(folder/'setup.log').open('w',encoding='utf8')
+            process=subprocess.Popen([bpy.app.binary_path,'--background','--factory-startup','--python-exit-code','1','--python',str(ROOT/'setup/worker.py'),'--',str(request)],stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW)
+            try:attach_process_job(process)
+            except Exception:process.terminate();log.close();raise
+            TASK=(process,folder,log);LAST=dict(phase='starting',message='开始准备本机环境；请保持 Blender 开启')
+            bpy.app.timers.register(poll,first_interval=1.0)
+            return {'FINISHED'}
+        except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
+
+class KK_OT_cancel_setup(bpy.types.Operator):
+    bl_idname='pmx2kk_scene.cancel_setup';bl_label='取消环境准备'
+    def execute(self,context):
+        global TASK,LAST
+        if TASK:
+            process,folder,log=TASK;stop_process(process);release_process_job(process);log.close();TASK=None
+            LAST=dict(phase='cancelled',message='环境准备已取消，可重试；未修改当前角色')
+        return {'FINISHED'}
+
+class KK_OT_setup_folder(bpy.types.Operator):
+    bl_idname='pmx2kk_scene.open_setup_folder';bl_label='打开环境 / 游戏依赖目录'
+    runtime:bpy.props.BoolProperty(default=False)
+    def execute(self,context):
+        folder=Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment'))
+        if self.runtime:folder=folder/'KK-Runtime'
+        if not folder.is_dir():self.report({'ERROR'},'尚未生成该目录');return {'CANCELLED'}
+        os.startfile(str(folder));return {'FINISHED'}
+
+def draw(layout):
+    global LAST
+    if not LAST:
+        saved=Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment'))/'status.json'
+        if saved.is_file():
+            try:LAST=read_json(saved)
+            except (OSError,ValueError):pass
+    layout.operator(KK_OT_setup.bl_idname,icon='TOOL_SETTINGS')
+    if LAST:
+        layout.label(text=LAST.get('message','')[:110])
+        if LAST.get('runtime_folder'):
+            layout.operator(KK_OT_setup_folder.bl_idname,text='打开 KK 运行依赖（复制内容到 KK）',icon='FILE_FOLDER').runtime=True
+        if LAST.get('phase')=='error':layout.operator(KK_OT_setup_folder.bl_idname,text='打开环境日志',icon='FILE_FOLDER')
+    if TASK:layout.operator(KK_OT_cancel_setup.bl_idname,icon='CANCEL')
+
+CLASSES=(KK_OT_setup,KK_OT_cancel_setup,KK_OT_setup_folder)

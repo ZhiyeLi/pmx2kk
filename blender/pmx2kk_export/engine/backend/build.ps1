@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory=$true)][string]$Recipe)
+param([Parameter(Mandatory=$true)][string]$Recipe)
 $ErrorActionPreference='Stop'
 trap { $_.Exception.ToString();exit 1 }
 $r=Get-Content -LiteralPath $Recipe -Encoding UTF8 -Raw | ConvertFrom-Json
@@ -8,7 +8,7 @@ $fit=Get-Content -LiteralPath (Join-Path $job 'fit.json') -Encoding UTF8 -Raw | 
 $source=New-Object UnityPlugin.UnityParser (Join-Path $job 'shader-template.unity3d')
 $sourceEditor=New-Object UnityPlugin.Unity3dEditor ($source,$false);$null=$sourceEditor.GetAssetNames($false)
 $baseInfo=@($source.Cabinet.Components | Where-Object {$_.classID2 -eq [UnityPlugin.UnityClassID]::Material})[0]
-$baseMat=$source.Cabinet.LoadComponent($baseInfo.pathID)
+$baseMat=Select-SourceMaterial $source
 $kinds=if($r.settings.face_mode -eq 'SOURCE'){@('hair','outfit')}else{@('hair','outfit','face')}
 foreach($kind in $kinds) {
  $template=if($kind -eq 'face'){'head'}else{$kind}
@@ -91,7 +91,7 @@ foreach($kind in $kinds) {
    if($kind -eq 'face') {
     $shape=$anim.Meshes[$id].m_Mesh.instance.m_Shapes;$original=@($shape.channels)
     $shape.vertices.Clear();$shape.shapes.Clear();$shape.channels.Clear();$shape.fullWeights.Clear()
-    foreach($morph in $workspace.Morphs){$anim.CreateMorph($morph,$id,$morph.Name,$false,0.000001,0.0001) | Out-Null}
+    foreach($morph in $workspace.Morphs){New-SourceMorph $anim $morph $id $morph.Name 0.000001}
     $channels=@($shape.channels);$shape.channels.Clear()
     if($original.Count -ne $fit.face.imported_key_order.Count){throw 'Native expression channel count changed'}
     for($j=0;$j -lt $original.Count;$j++) {
@@ -140,6 +140,8 @@ $source.Dispose()
 
 if($r.settings.face_mode -eq 'SOURCE'){
  & (Join-Path $PSScriptRoot 'source_head.ps1') -Recipe $Recipe
+ if(-not $?){throw 'Source head build failed'}
+ if(-not (Test-Path -LiteralPath (Join-Path $job ('package/abdata/chara/pmx2kk/'+$r.identity.key+'/face.unity3d')))){throw 'Source head bundle was not produced'}
  New-Item -ItemType Directory -Path (Join-Path $job 'output') -Force|Out-Null
  & (Join-Path $PSScriptRoot '../runtime/build.ps1') -Game $r.game -Output (Join-Path $job 'output/PMX2KK.SourceHeadBridge.dll')
 }

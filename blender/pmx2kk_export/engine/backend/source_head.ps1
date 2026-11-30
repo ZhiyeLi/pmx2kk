@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory=$true)][string]$Recipe)
+param([Parameter(Mandatory=$true)][string]$Recipe)
 $ErrorActionPreference='Stop'
 trap { $_.Exception.ToString();exit 1 }
 $r=Get-Content -LiteralPath $Recipe -Raw -Encoding UTF8|ConvertFrom-Json
@@ -11,7 +11,7 @@ $e=New-Object UnityPlugin.Unity3dEditor ($p,$false);$names=$e.GetAssetNames($fal
 $va=Open-Prefab $p $e $names 'p_cf_head_00';$anim=New-Object UnityPlugin.AnimatorEditor $va
 $go=$va.m_GameObject.instance;$key=$r.identity.key;$go.m_Name='p_'+$key+'_face'
 $shader=New-Object UnityPlugin.UnityParser (Join-Path $job 'shader-template.unity3d');$se=New-Object UnityPlugin.Unity3dEditor ($shader,$false);$null=$se.GetAssetNames($false)
-$baseInfo=@($shader.Cabinet.Components|Where-Object {$_.classID2 -eq [UnityPlugin.UnityClassID]::Material})[0];$baseMat=$shader.Cabinet.LoadComponent($baseInfo.pathID)
+$baseInfo=@($shader.Cabinet.Components|Where-Object {$_.classID2 -eq [UnityPlugin.UnityClassID]::Material})[0];$baseMat=Select-SourceMaterial $shader
 foreach($m in $spec.materials){
  $tex=$p.AddTexture([SB3Utility.Plugins]::ImportTexture($m.path),$false,$false);$tex.m_Name=$m.name
  $mat=New-Object UnityPlugin.Material $p.Cabinet;$baseMat.CopyTo($mat,$false);$mat.m_Name=$m.name
@@ -38,7 +38,7 @@ for($bi=0;$bi -lt $rend.m_Bones.Count;$bi++){
 $shape=$rend.m_Mesh.instance.m_Shapes;$old=@($shape.channels)
 $brow=@($anim.Meshes|Where-Object {$_.m_GameObject.instance.m_Name -eq 'cf_O_mayuge'})[0];$old+=@($brow.m_Mesh.instance.m_Shapes.channels)
 $shape.vertices.Clear();$shape.shapes.Clear();$shape.channels.Clear();$shape.fullWeights.Clear()
-foreach($m in $ws.Morphs){$anim.CreateMorph($m,$id,$m.Name,$false,0.00000000000001,0.0001)|Out-Null}
+foreach($m in $ws.Morphs){New-SourceMorph $anim $m $id $m.Name 0.00000000000001}
 $channels=@($shape.channels);$shape.channels.Clear()
 if($old.Count -ne $spec.shapes.Count){throw 'Unexpected source expression count'}
 for($i=0;$i -lt $old.Count;$i++){if($old[$i].name -ne $spec.shapes[$i]){throw 'Native expression interface changed; recalibrate'}}

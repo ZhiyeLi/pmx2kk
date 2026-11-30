@@ -2,7 +2,7 @@
 import hashlib,json,re,os,subprocess,time,unicodedata
 from pathlib import Path
 
-VERSION='0.3.15'
+VERSION='0.3.16'
 TEMPLATE_VERSION='0.2.1'  # Extraction schema unchanged; reuse the native resource cache.
 ROLES=('AUTO','BODY','HAIR','HEAD_ACCESSORY','FACE','IRIS','FACE_DETAIL','IGNORE','SPLIT_HOOD')
 

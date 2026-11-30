@@ -1,0 +1,4 @@
+7zr.exe 26.04 (2026-10-05), Igor Pavlov. Public domain.
+The standalone 7zr reduced decoder identifies itself as public domain in its version banner.
+Source: https://www.7-zip.org/sdk.html (LZMA SDK); https://www.7-zip.org/a/7zr.exe
+SHA256: 256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282

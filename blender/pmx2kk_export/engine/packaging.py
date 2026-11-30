@@ -30,13 +30,20 @@ def package(r,job,cache):
             text=io.StringIO();text.write(str(category)+'\n0\n'+s['filePath']+'\n');writer=csv.writer(text,lineterminator='\n');writer.writerow(s['lstKey']);writer.writerow([row[k] for k in s['lstKey']])
             z.writestr(f'abdata/list/characustom/pmx2kk/{key}/{kind}.csv',text.getvalue())
             z.write(job/'package/abdata'/bundle,'abdata/'+bundle)
+        # Native back-hair ID 0 is a real hairstyle, not "none". Supply an
+        # explicit empty list entry so no community no-hair mod is required.
+        keys=['ID','Kind','Possess','Name','MainManifest','MainAB','MainData','ThumbAB','ThumbTex']
+        text=io.StringIO();text.write('101\n0\nAssets/Illusion/assetbundle/chara/list/characustom/00/bo_hair_b_00.bytes\n')
+        writer=csv.writer(text,lineterminator='\n');writer.writerow(keys)
+        writer.writerow([ids['hair'],0,99,r['name']+' source hair only','abdata','','',f'chara/pmx2kk/{key}/face.unity3d','thumbnail'])
+        z.writestr(f'abdata/list/characustom/pmx2kk/{key}/hair-back-empty.csv',text.getvalue())
         s,base=source(408,0)
         text=io.StringIO();text.write('408\n0\n'+s['filePath']+'\n');writer=csv.writer(text,lineterminator='\n');writer.writerow(s['lstKey'])
         for side in ['L','R']:
             row=base.copy();row.update(ID=str(ids['iris_'+side.lower()]),Possess='99',Name=r['name']+' iris '+side,MainAB=f'chara/pmx2kk/{key}/face.unity3d',EyeTex='iris_'+side,ThumbAB=f'chara/pmx2kk/{key}/face.unity3d',ThumbTex='iris_'+side)
             writer.writerow([row[k] for k in s['lstKey']])
         z.writestr(f'abdata/list/characustom/pmx2kk/{key}/iris.csv',text.getvalue())
-        z.writestr('CONVERSION.txt',('Source PMX head geometry, UVs and authored morphs mapped to native KK expressions. Native face sculpt sliders do not reshape this source head. Requires PMX2KK.SourceHeadBridge.dll (0.3.8; LitJSON.dll required) in BepInEx/plugins to retain native body-bone bindings. ' if r['settings'].get('face_mode')=='SOURCE' else 'Native KK face approximation. ')+'Outfit is one top slot. Local source permissions and credits apply.\nSource: '+Path(r['source']).name)
+        z.writestr('CONVERSION.txt',(f'Source PMX head geometry, UVs and authored morphs mapped to native KK expressions. Native face sculpt sliders do not reshape this source head. Requires PMX2KK.SourceHeadBridge.dll ({VERSION}; LitJSON.dll required) in BepInEx/plugins to retain native body-bone bindings. ' if r['settings'].get('face_mode')=='SOURCE' else 'Native KK face approximation. ')+'Outfit is one top slot. Local source permissions and credits apply.\nSource: '+Path(r['source']).name)
     write_json(out/'delivery.json',dict(zipmod=str(path),sha256=fingerprint(path),identity=r['identity'],game_verified=False))
     if r.get('base_card'):
         from card import create_card

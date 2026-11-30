@@ -1,0 +1,106 @@
+[
+  {
+    "id": "bepinex",
+    "repository": "BepInEx/BepInEx",
+    "tag": "v5.4.23.6",
+    "url": "https://codeload.github.com/BepInEx/BepInEx/zip/refs/tags/v5.4.23.6",
+    "file": "bepinex-source.zip",
+    "sha256": "ced5fec76c315e54a775c56f3f04a2a0e62b5c3fb16b2d98f00a2a550ba7197e"
+  },
+  {
+    "id": "bepis",
+    "repository": "IllusionMods/BepisPlugins",
+    "tag": "r21.1.4.1",
+    "url": "https://codeload.github.com/IllusionMods/BepisPlugins/zip/refs/tags/r21.1.4.1",
+    "file": "bepis-source.zip",
+    "sha256": "33d6148a32fc0deabd6975569a694a4bc4bfdd0c560ff97bbb71d208fd785d4c"
+  },
+  {
+    "id": "api",
+    "repository": "IllusionMods/IllusionModdingAPI",
+    "tag": "v1.48.1",
+    "url": "https://codeload.github.com/IllusionMods/IllusionModdingAPI/zip/refs/tags/v1.48.1",
+    "file": "api-source.zip",
+    "sha256": "9341bac804915ac1d0ba11cfbaf259a965ce52cc2923fc2daffa0d081f222808"
+  },
+  {
+    "id": "abmx",
+    "repository": "ManlyMarco/ABMX",
+    "tag": "v5.2.3",
+    "url": "https://codeload.github.com/ManlyMarco/ABMX/zip/refs/tags/v5.2.3",
+    "file": "abmx-5.2.3-source.zip",
+    "sha256": "5db4caa8a5fb81a8db6afa9f43d2372ce07431a44a7896e0a9b19ed1c8212da9"
+  },
+  {
+    "id": "redirector",
+    "repository": "bbepis/XUnity.AutoTranslator",
+    "tag": "v5.6.3.1",
+    "url": "https://codeload.github.com/bbepis/XUnity.AutoTranslator/zip/refs/tags/v5.6.3.1",
+    "file": "redirector-source.zip",
+    "sha256": "b3bedf7d7915708c7d879c4fdf4c8009c0a804be06d85df69b03504b56268d12"
+  },
+  {
+    "id": "configmanager",
+    "repository": "BepInEx/BepInEx.ConfigurationManager",
+    "tag": "v19.1",
+    "url": "https://codeload.github.com/BepInEx/BepInEx.ConfigurationManager/zip/refs/tags/v19.1",
+    "file": "configmanager-source.zip",
+    "sha256": "beb5669fbf4a60a5beccf4ff46d0b2dc9679346f7bc1e0b8c11ccb5a5de103d0"
+  },
+  {
+    "id": "litjson",
+    "repository": "LitJSON/litjson",
+    "tag": "0.19.0",
+    "url": "https://codeload.github.com/LitJSON/litjson/zip/refs/tags/0.19.0",
+    "file": "litjson-source.zip",
+    "sha256": "78dec2a38054a0841095c67c6069c42f138f826bd534eea2f4b6992df0a4557f"
+  },
+  {
+    "id": "HarmonyX",
+    "repository": "BepInEx/HarmonyX",
+    "tag": "v2.9.0",
+    "url": "https://codeload.github.com/BepInEx/HarmonyX/zip/v2.9.0",
+    "file": "HarmonyX-source.zip",
+    "sha256": "bad7b944c50796c6e99cbad20cc0c838805ac2e7b751530095895d27afb81e75"
+  },
+  {
+    "id": "cecil",
+    "repository": "jbevain/cecil",
+    "tag": "0.10.4",
+    "url": "https://codeload.github.com/jbevain/cecil/zip/0.10.4",
+    "file": "cecil-source.zip",
+    "sha256": "c891b09dcc463d3062a36ddb915b060e4e25756f4a486a7bef213fcd8d5f07c6"
+  },
+  {
+    "id": "monomod",
+    "repository": "MonoMod/MonoMod",
+    "tag": "v22.01.29.01",
+    "url": "https://codeload.github.com/MonoMod/MonoMod/zip/v22.01.29.01",
+    "file": "monomod-source.zip",
+    "sha256": "f151f8b67ec8b6a8dba839ac113ac32b2b5685a9afc4a5082501c7aa35bb617a"
+  },
+  {
+    "id": "doorstop",
+    "repository": "NeighTools/UnityDoorstop",
+    "tag": "v4.6.0",
+    "url": "https://codeload.github.com/NeighTools/UnityDoorstop/zip/v4.6.0",
+    "file": "doorstop-source.zip",
+    "sha256": "95a3d62f5cb2fc792f1dfc61e6b09f78e685e0966401e6f9e6fa58540249e0ea"
+  },
+  {
+    "id": "sharpziplib",
+    "repository": "icsharpcode/SharpZipLib",
+    "tag": "0.86.0.518",
+    "url": "https://codeload.github.com/icsharpcode/SharpZipLib/zip/0.86.0.518",
+    "file": "sharpziplib-source.zip",
+    "sha256": "4854627b1e3f40201674f72f8467ead01e8d19c37fd75f48a2cad800f2d438d2"
+  },
+  {
+    "id": "bepinex-harmony",
+    "repository": "BepInEx/BepInEx.Harmony",
+    "tag": "d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa",
+    "url": "https://codeload.github.com/BepInEx/BepInEx.Harmony/zip/d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa",
+    "file": "bepinex-harmony-source.zip",
+    "sha256": "f0ac461d591f16fb59c1f297bf951941443f088ff371847820bc500ecc10896a"
+  }
+]
