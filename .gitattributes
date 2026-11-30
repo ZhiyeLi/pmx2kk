@@ -3,3 +3,5 @@
 *.ps1 text eol=lf
 *.json text eol=lf
 *.png binary
+# Preserve the tested exporter bytes and source-manifest hashes across checkouts.
+blender/pmx2kk_export/** -text

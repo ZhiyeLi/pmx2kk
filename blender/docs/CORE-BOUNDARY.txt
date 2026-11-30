@@ -1,0 +1,94 @@
+Blender 场景适配器与转换内核边界（0.4.5）
+
+源码目录：blender/
+原 0.3.10 工程保持不变。pmx2kk_export/engine 是独立基线副本，不向原工程写回。
+独立 GUI / 无 Blender 内核不在本轮实现范围内。
+
+前端
+__init__.py：插件 UI、导入、任务启动、进度、取消。
+scene_capture.py：从当前角色读取语义、当前材质连接、未保存像素，并写隔离 .blend 库。
+不修改用户网格、选择、姿态、形态键值和文件路径。导出选择一套骨架及其可见蒙皮对象。
+libraries.write 会读取对象依赖；几何 / 修改器的破坏性处理只发生在独立进程。
+
+工作进程
+export_worker.py：验证配置和输入哈希，执行场景适配、旧内核、独占发布 .zipmod/.png。
+通过 bpy.app.binary_path 调用同一 Blender 安装，不要求用户配置第二个 Blender。
+scene_prepare.py：静止骨架、骨骼表情、逐形态键修改器求值、UV/法线/权重/贴图适配。
+修改器一致性检查包含面连接和顶点来源属性，不只比较顶点数量。
+
+可替换内核的入口
+场景准备阶段输出 source.json（schema=pmx2kk.scene/1）、scene-geometry.npz、inspect.json、
+打包纹理，以及当前旧内核使用的 source.blend。未来独立核心可以接收前四项并替换 convert 调用。
+source.json 保存组合表情、显式 KK 表情覆盖、当前刚体链/关节语义、部件权重和数组文件哈希。
+NPZ 每部件保存世界坐标 positions、normals、triangles、源顶点索引；坐标为 Blender Z 向上。
+完整 UV 与形态键目前仍在 source.blend 中；无 Blender 核心接入时应将这些数组也纳入中性协议。
+不要将 source.blend 视为最终无 Blender 的数据协议：它只是本轮旧内核的兼容入口。
+
+旧内核适配点
+body_sections.source_geometry：BLENDER_SCENE 分支转到 scene_input.body_geometry，测量当前网格。
+source_morphs.load_groups：读取快照语义；target_morph 支持显式 KK 通道覆盖。
+source_physics.SourcePhysics：读取快照的物理语义，完全绕过 PMX reader。
+scene_input.py：坐标转换、原生骨骼汇总和语义适配。当前导出将已测量坐标以 import_scale=1 交给内核。
+网格拟合、颈缝、眼嘴补全、KK 运行库未新增角色名称特例。
+
+需保持的合同
+1. 导出不重新读取 PMX；工作进程 audit hook 拒绝任何 .pmx 文件读取。
+2. 当前几何、权重、UV、形态键、像素、骨架、物理设置必须参与输入指纹。
+3. 保留当前骨架单位尺度；不要在另一内核里再次乘 PMX import_scale。
+4. 用户当前姿态 / 表情只是预览；静止几何与单独形态键进入目标格式。
+5. 不能将游戏环境校准误当成某个源人物的拟合参数。每次导出重新测量当前场景。
+6. 保留错误与人工检查报告；禁止静默截断、自动套用某个角色的参数或忽略不支持的材质。
+
+VRM 参考
+参考 VRM Add-on 4.10.4 的场景导出、表情语义、逐键求值和临时状态处理思路。
+本插件没有复制 VRM 源码；当前采用独立工作进程隔离，用户场景不需要临时切换姿态。
+https://github.com/saturday06/VRM-Addon-for-Blender/tree/v4.10.4/src/io_scene_vrm/exporter
+
+0.4.1 / 内核 0.3.11 增量
+本轮主要修改 engine/body_follow.py、engine/convert.py、engine/source_physics.py、
+engine/runtime 下的 NativeMotion39.cs、PhysicsContact35.cs、Integration35.cs。
+新增 ContactSkin41.cs（拟合接触网格）、ClothCoupling41.cs（附属物额外拉伸限制）。
+新增 RuntimeCompatibility41.cs：针对 Performancer 的可选唤醒队列兼容，仅作用于接管的求解器。
+facefit.py 将新运行库源文件纳入缓存签名；runtime/build.ps1 将新文件纳入编译。
+场景层 scene_capture.py 额外保存关节 src_rigid，未启用的角限制保存为 ±π；
+旧描述文件没有 links 时继续按蒙皮边约束。前端交互未改变。
+将修复合并到独立核心时，应同时迁移运行库，不能只迁移 Python 权重代码。
+
+0.4.2 / 内核与运行库 0.3.12 增量
+实际算法变化仅在 runtime/PhysicsContact35.cs、ClothCoupling41.cs 与新增 CollisionShape42.cs。
+runtime/build.ps1 与 facefit.py 的构建/缓存签名包含新文件。
+其他 Python 改动仅为版本元数据；场景协议、离线几何和人体拟合未改变。
+独立核心合并这次修改时，迁移上述三个 C# 文件及构建列表即可获得碰撞优化。
+无需重新制卡；每帧从当前链、粒子、碰撞体和姿态动态计算，无角色名或角色专用参数分支。
+
+0.4.3 / 内核与运行库 0.3.13 增量
+算法修改集中在 runtime/PhysicsContact35.cs 和 ClothCoupling41.cs；SourceHeadBridge.cs
+增加生成 DynamicBone 的每子步约束回调，其他产品文件仅更新版本。
+ClothCoupling41 的粒子回写已移除：显示姿态保护不应再次修改固定步长粒子积分历史。
+该类根据实际连接关系分组，连续估计约束边界，滤波后的显示结果仍执行完整边检查。
+PhysicsContact35 保存 RenderedPoints 扩大候选范围，并投影移除撞向约束的速度分量。
+三份 C# 文件需要同时迁移，不能只复制保形类而漏掉 RenderedPoints 与每子步速度处理。
+原 pmx2KK 工程未写回；本工作区内的实现才是本轮修复源。
+
+0.4.4 接入补充（KK 运行库 0.3.14）
+- 无中性协议改版；现有 neutral、physics.nodes/parts/links 足够支持旧卡运行时升级。
+- Integration35 按源身份/父子关系/中性矩阵验证并合并重复头发与衣装骨。
+- ClothCoupling41 改为基于源布面的显示骨保护；接受姿态检查覆盖相连区域的原生权重。
+- 不把显示骨状态反馈进物理粒子，也不改原生身体/胸臀骨。极端姿势以布面完整优先。
+- PhysicsContact35 的瞬移检测使用速度预测；任何后续内核移植都应保留该运行时更新。
+- 新增 ShapeAudit44 探针用于 Maker 摇晃和单角色着装的指定 Studio 姿势验收。
+
+0.4.5 接入补充（KK 运行库 0.3.15）
+- 移植 ClothCoupling41.cs 与 Integration35.cs 的构造调用；不再传入网格和中性参考骨。
+- 保留历史类名以兼容性能探针，但该类现在仅平滑生成的次级骨局部姿态，无代理骨、
+  拓扑分组或网格边约束。Blend=1、MaximumStrain=-1 表示不执行保形、不测量拉伸。
+- 旧 SourcePhysicsGroups 诊断字段现在是平滑链数，不再代表相连布面组。
+- 同时迁移 PhysicsContact35 和 SourceHeadBridge：新增 UpdateParticles1 后回调，
+  物理链历史随附着框架搬移，按实测加速度施加惯性。保留 UpdateParticles2 的约束速度投影。
+  根据当前粒子弹性求临界阻尼；InertiaResponse 在初始化时缓存，避免内层循环重新反射取值。
+  RenderedPoints 仍扩展碰撞候选范围。原生骨、胸臀求解及离线蒙皮权重未改动。
+- 旧 ShapeAudit44 依赖已移除的保形内部字段；本版使用 FollowAudit45 与 analyze_follow045.py。
+- 无数据协议变化，已有卡仅更新运行库即可。源物理报告同时更新行为与限制说明。
+
+0.4.5 最终稳定策略：DriveBudget 在初始化按弹性与源关节角计算，运行时乘以当前节长；
+BoundedDrive 只软限制外加惯性，不修改碰撞允许角度、原生骨跟随或显示蒙皮矩阵。

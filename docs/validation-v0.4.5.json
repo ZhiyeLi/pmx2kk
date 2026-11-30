@@ -1,0 +1,133 @@
+{
+  "version": "0.4.5",
+  "runtime": "0.3.15",
+  "environment": {
+    "date": "2026-11-29",
+    "gpu": "NVIDIA GeForce RTX 4080 Laptop GPU",
+    "other_3d_workload_present": true,
+    "observed_gpu_utilization_percent": 88,
+    "quality_tests": "Fixed 60 Hz simulation clock; wall time is not FPS",
+    "performance_comparison_caveat": "Shared GPU load; no changes to unrelated user processes"
+  },
+  "performance": {
+    "ardelia-full": {
+      "n": 354,
+      "fps": 58.83260163747417,
+      "p95_ms": 20.594399999999997,
+      "within_33_3_percent": 99.71751412429379,
+      "collision_ms": 1.7717994350282487,
+      "guard_ms": 0.25716949152542373,
+      "dynamic_bone_ms": 7.150019774011304
+    },
+    "ardelia-restored": {
+      "n": 356,
+      "fps": 59.17440075530472,
+      "p95_ms": 20.17425,
+      "within_33_3_percent": 99.71910112359551,
+      "collision_ms": 1.7378595505617978,
+      "guard_ms": 0.2341741573033708,
+      "dynamic_bone_ms": 6.927786516853933
+    },
+    "ardelia-vmdFull": {
+      "n": 357,
+      "fps": 59.474267466942635,
+      "p95_ms": 19.66999999999999,
+      "within_33_3_percent": 99.71988795518207,
+      "collision_ms": 1.2794201680672268,
+      "guard_ms": 0.15999719887955183,
+      "dynamic_bone_ms": 5.185386554621844
+    },
+    "ardelia-vmdRestored": {
+      "n": 357,
+      "fps": 59.46388560014551,
+      "p95_ms": 20.164799999999996,
+      "within_33_3_percent": 99.71988795518207,
+      "collision_ms": 1.2721204481792716,
+      "guard_ms": 0.15961344537815125,
+      "dynamic_bone_ms": 5.432621848739496
+    },
+    "leviathan-full": {
+      "n": 363,
+      "fps": 60.369551460884935,
+      "p95_ms": 18.253699999999995,
+      "within_33_3_percent": 100.0,
+      "collision_ms": 0.2686198347107438,
+      "guard_ms": 0.02519283746556474,
+      "dynamic_bone_ms": 1.4354628099173548
+    },
+    "leviathan-restored": {
+      "n": 363,
+      "fps": 60.37364801697514,
+      "p95_ms": 19.193999999999978,
+      "within_33_3_percent": 100.0,
+      "collision_ms": 0.26858677685950416,
+      "guard_ms": 0.02430578512396694,
+      "dynamic_bone_ms": 1.4328071625344356
+    },
+    "leviathan-vmdFull": {
+      "n": 357,
+      "fps": 59.43950049507942,
+      "p95_ms": 20.40919999999999,
+      "within_33_3_percent": 99.71988795518207,
+      "collision_ms": 0.24977871148459385,
+      "guard_ms": 0.025448179271708685,
+      "dynamic_bone_ms": 1.1347114845938366
+    },
+    "leviathan-vmdRestored": {
+      "n": 363,
+      "fps": 60.37393921491924,
+      "p95_ms": 18.9988,
+      "within_33_3_percent": 100.0,
+      "collision_ms": 0.24924793388429753,
+      "guard_ms": 0.024760330578512398,
+      "dynamic_bone_ms": 1.136308539944903
+    },
+    "rossi-full": {
+      "n": 361,
+      "fps": 60.094193069824456,
+      "p95_ms": 17.792,
+      "within_33_3_percent": 100.0,
+      "collision_ms": 1.5404847645429363,
+      "guard_ms": 0.14065096952908587,
+      "dynamic_bone_ms": 5.483551246537396
+    },
+    "rossi-restored": {
+      "n": 356,
+      "fps": 59.33181048353093,
+      "p95_ms": 19.49475,
+      "within_33_3_percent": 99.71910112359551,
+      "collision_ms": 1.492806179775281,
+      "guard_ms": 0.12890168539325844,
+      "dynamic_bone_ms": 5.2921657303370795
+    },
+    "rossi-vmdFull": {
+      "n": 356,
+      "fps": 59.310538316440386,
+      "p95_ms": 21.097749999999998,
+      "within_33_3_percent": 99.71910112359551,
+      "collision_ms": 1.6221123595505618,
+      "guard_ms": 0.08022752808988765,
+      "dynamic_bone_ms": 4.437519662921345
+    },
+    "rossi-vmdRestored": {
+      "n": 363,
+      "fps": 60.42885509460196,
+      "p95_ms": 17.909299999999998,
+      "within_33_3_percent": 100.0,
+      "collision_ms": 1.6226060606060606,
+      "guard_ms": 0.08201101928374656,
+      "dynamic_bone_ms": 4.425057851239665
+    }
+  },
+  "runtime_source_sha256": {
+    "ClothCoupling41.cs": "426b98f7d29bbce7efde53ec626a2aae6fbdb33c62f50ba6c087751a97c70abb",
+    "Integration35.cs": "3ac00f406f90445e4603bad5aaa76c9715e2bc09c953bec15b19007d656edb42",
+    "PhysicsContact35.cs": "ecab14f4e6c531843118b2fb79e95ee3c04fd59952e7f602af7d501747fdea7c",
+    "SourceHeadBridge.cs": "5a950c6fa11185ef7772213ae941712ba5df369784f762fe89c262d393c40d99"
+  },
+  "runtime_dll_sha256": "4fe6de55457355f810023bb80a9dd835d42031c0cf981252a9f4c7313f295a7f",
+  "native_bones_checked": 467,
+  "native_filter_write_error": 0,
+  "shape_preservation": false,
+  "pmx_equivalent_physics": false
+}

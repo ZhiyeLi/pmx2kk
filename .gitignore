@@ -19,3 +19,11 @@ output/
 *.log
 recipe.json
 inspect.json
+
+# Private conversion environments and generated artifacts
+local-settings.json
+.pmx2kk-work/
+.pmx2kk-cache/
+blender/reports/
+*.npz
+*.bin

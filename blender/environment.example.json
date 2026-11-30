@@ -1,0 +1,7 @@
+{
+  "game": "C:/Games/Koikatsu",
+  "sb3": "C:/Tools/SB3Utility",
+  "shader_template": "C:/PMX2KK-local/studio-template.unity3d",
+  "base_card": "C:/PMX2KK-local/base-female.png",
+  "fit_environment": "C:/PMX2KK-local/calibration/environment.json"
+}
