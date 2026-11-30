@@ -3,9 +3,27 @@ import os,subprocess
 from pathlib import Path
 import bpy
 from bpy.props import StringProperty
-from .common import ROOT,write_json,read_json,attach_process_job,stop_process,release_process_job
+from .common import ROOT,write_json,read_json,launch_owned_process,stop_process,release_process_job
+from .setup.process_guard import SetupGate
+from .setup.owned_player import recover_player
 TASK=None
 LAST={}
+GATE=None
+
+
+def release_gate():
+    global GATE
+    if GATE:GATE.close();GATE=None
+
+
+def cancel():
+    global TASK,LAST
+    try:
+        if TASK:
+            process,folder,log=TASK;stop_process(process);release_process_job(process);recover_player(folder);log.close();TASK=None
+            LAST=dict(phase='cancelled',message='环境准备已取消，本次后台进程已退出，可重试')
+            write_json(folder/'status.json',LAST)
+    finally:release_gate()
 
 def poll():
     global TASK,LAST
@@ -23,7 +41,7 @@ def poll():
                     bpy.ops.wm.save_userpref()
                 elif LAST.get('phase')!='error':LAST=dict(phase='error',message='环境准备失败，请查看 '+str(folder/'setup.log'))
             finally:
-                release_process_job(process);log.close();TASK=None
+                release_process_job(process);log.close();TASK=None;release_gate()
     except Exception as exc:LAST=dict(phase='error',message=str(exc))
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:area.tag_redraw()
@@ -39,10 +57,13 @@ class KK_OT_setup(bpy.types.Operator):
         return TASK is None and not JOBS
     def invoke(self,context,event):context.window_manager.fileselect_add(self);return {'RUNNING_MODAL'}
     def execute(self,context):
-        global TASK,LAST
+        global TASK,LAST,GATE
+        log=None
         try:
             game=Path(self.directory).resolve()
             if not (game/'Koikatu.exe').is_file():raise ValueError('请选择含 Koikatu.exe 的原版 KK 根目录')
+            GATE=SetupGate('Local\\PMX2KK.EnvironmentSetupUI')
+            if not GATE.try_acquire():raise ValueError('另一个 Blender 正在配置 KK 环境，请等待或取消该任务后重试')
             folder=Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment',create=True))
             request=folder/'setup-request.json';write_json(request,dict(game=str(game),workspace=str(folder)))
             for name in ['status.json']:
@@ -52,21 +73,19 @@ class KK_OT_setup(bpy.types.Operator):
             for key,part in [('BLENDER_USER_CONFIG','config'),('BLENDER_USER_SCRIPTS','scripts'),('BLENDER_USER_EXTENSIONS','extensions')]:
                 path=folder/'worker-profile'/part;path.mkdir(parents=True,exist_ok=True);env[key]=str(path)
             log=(folder/'setup.log').open('w',encoding='utf8')
-            process=subprocess.Popen([bpy.app.binary_path,'--background','--factory-startup','--python-exit-code','1','--python',str(ROOT/'setup/worker.py'),'--',str(request)],stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW)
-            try:attach_process_job(process)
-            except Exception:process.terminate();log.close();raise
+            process=launch_owned_process([bpy.app.binary_path,'--background','--factory-startup','--python-exit-code','1','--python',str(ROOT/'setup/worker.py'),'--',str(request)],stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW)
             TASK=(process,folder,log);LAST=dict(phase='starting',message='开始准备本机环境；请保持 Blender 开启')
             bpy.app.timers.register(poll,first_interval=1.0)
             return {'FINISHED'}
-        except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
+        except Exception as exc:
+            if TASK:cancel()
+            elif log:log.close()
+            release_gate();self.report({'ERROR'},str(exc));return {'CANCELLED'}
 
 class KK_OT_cancel_setup(bpy.types.Operator):
     bl_idname='pmx2kk_scene.cancel_setup';bl_label='取消环境准备'
     def execute(self,context):
-        global TASK,LAST
-        if TASK:
-            process,folder,log=TASK;stop_process(process);release_process_job(process);log.close();TASK=None
-            LAST=dict(phase='cancelled',message='环境准备已取消，可重试；未修改当前角色')
+        cancel()
         return {'FINISHED'}
 
 class KK_OT_setup_folder(bpy.types.Operator):

@@ -1,0 +1,38 @@
+{
+  "package_sha256": "4d0ac1ae82a793d5ef8ab0b65f526f27d94980328bb35f82421bef3c2da2f234",
+  "maker_cancel": true,
+  "studio_disable": true,
+  "blender_crash_cleanup": true,
+  "retry_setup_and_export": true,
+  "repeat_setup": true,
+  "recorded_players": 9,
+  "all_recorded_players_exited": true,
+  "owned_record_absent": true,
+  "original_executables_and_app_info_unchanged": true,
+  "verification": {
+    "neutral_restore_error": 5.072356000000028e-05,
+    "body_parameters": 44,
+    "body_bones": 705,
+    "head_bones": 183,
+    "source": "fresh local game measurements"
+  },
+  "scene_unchanged": true,
+  "events": {
+    "started": 9,
+    "already_exited": 3,
+    "exit_timeout": 6,
+    "exit_confirmed": 6
+  },
+  "process_tests_passed": 13,
+  "dependency_tests_passed": 5,
+  "public_package": {
+    "package_sha256": "4d0ac1ae82a793d5ef8ab0b65f526f27d94980328bb35f82421bef3c2da2f234",
+    "source_files_verified": 116,
+    "fresh_install": true,
+    "enabled": true,
+    "disabled": true,
+    "private_config_absent": true
+  },
+  "download_cache_used": "Pinned SB3Utility archive only; no previous calibration data",
+  "legacy_owned_test_process_reaped": true
+}

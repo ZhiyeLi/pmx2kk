@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,4,6),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,4,7),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -13,7 +13,7 @@ import bpy
 from bpy.props import StringProperty, BoolProperty, FloatProperty, EnumProperty, PointerProperty, CollectionProperty, IntProperty
 from bpy_extras.io_utils import ImportHelper, ExportHelper
 from . import setup_ui
-from .common import ROOT, ROLES, read_json, write_json, sha256, safe_name, dependency_errors, stop_process, attach_process_job, release_process_job
+from .common import ROOT, ROLES, read_json, write_json, sha256, safe_name, dependency_errors, stop_process, launch_owned_process, release_process_job
 from .scene_capture import find_armature, capture, members, semantic_metadata
 
 PACKAGE=__package__
@@ -192,10 +192,7 @@ def begin_export(context,target):
     log=open(task/'export.log','w',encoding='utf8')
     command=[bpy.app.binary_path,'--background','--factory-startup','--python-exit-code','1','--python',str(ROOT/'export_worker.py'),'--',str(task/'request.json')]
     try:
-        process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
-        try:attach_process_job(process)
-        except Exception:
-            process.kill();process.wait();raise
+        process=launch_owned_process(command,stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     except Exception:log.close();raise
     JOBS[str(task)]=dict(task=task,process=process,log=log,start=time.monotonic())
     LAST.clear();LAST.update(message='已创建当前场景快照，正在导出',task=str(task),phase='starting')
@@ -312,8 +309,7 @@ def register():
 
 
 def unregister():
-    if setup_ui.TASK:
-        process,folder,log=setup_ui.TASK;stop_process(process);release_process_job(process);log.close();setup_ui.TASK=None
+    setup_ui.cancel()
     if bpy.app.timers.is_registered(setup_ui.poll):bpy.app.timers.unregister(setup_ui.poll)
     for entry in JOBS.values():stop_process(entry['process']);release_process_job(entry['process']);entry['log'].close()
     JOBS.clear()

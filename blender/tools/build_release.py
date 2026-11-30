@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
-VERSION = '0.4.6'
+VERSION = '0.4.7'
 RUNTIME = '0.3.16'
 
 
@@ -55,7 +55,7 @@ def main():
             add(archive, path.relative_to(ROOT).as_posix(), path.read_bytes())
         for source, target in [('README.txt', 'README.txt'), ('CHANGELOG.txt', 'CHANGELOG.txt'), ('docs/CORE-BOUNDARY.txt', 'CORE-BOUNDARY.txt'), ('environment.example.json', 'environment.example.json')]:
             add(archive, 'pmx2kk_export/'+target, (ROOT/source).read_text(encoding='utf8').encode('utf8'))
-        add(archive, 'pmx2kk_export/SETUP.md', (REPO/'docs/SETUP-v0.4.6.md').read_text(encoding='utf8').encode('utf8'))
+        add(archive, 'pmx2kk_export/SETUP.md', (REPO/('docs/SETUP-v'+VERSION+'.md')).read_text(encoding='utf8').encode('utf8'))
         notices(archive, 'pmx2kk_export/')
     artifacts = [addon]
     if args.runtime:
@@ -76,7 +76,7 @@ def main():
                 '近期版本生成的已有 PNG / zipmod 无需重新导出即可应用本次修复。\n'
                 '本包不包含游戏程序集、校准数据或角色资产。第三方许可见 licenses 与说明。\n'
                 '物理为近似实现；大幅姿势下仍可能有衣料拉扯及局部碰撞形变。\n'
-                '源码和完整说明：https://github.com/ZhiyeLi/pmx2kk/releases/tag/v0.4.6\n').encode('utf8'))
+                '源码和完整说明：https://github.com/ZhiyeLi/pmx2kk/releases/tag/v'+VERSION+'\n').encode('utf8'))
             for path in (setup/'licenses').glob('*'):add(archive,'licenses/'+path.name,path.read_bytes())
             notices(archive, '')
         artifacts.append(runtime)
