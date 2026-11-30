@@ -46,10 +46,11 @@ def join(parts,name,arm):
     mod=o.modifiers.new('KK native rig','ARMATURE');mod.object=arm
     bpy.context.view_layer.update();return o
 
-def export(o,arm,path):
+def export(o,arm,path,*,bake_space_transform=False):
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
     bpy.ops.export_scene.fbx(filepath=str(path),global_scale=.01,use_selection=True,object_types={'MESH','ARMATURE'},
-        add_leaf_bones=False,bake_anim=False,use_mesh_modifiers=False,axis_forward='-Z',axis_up='Y')
+        add_leaf_bones=False,bake_anim=False,use_mesh_modifiers=False,axis_forward='-Z',axis_up='Y',
+        bake_space_transform=bake_space_transform)
 
 def mesh_limit(o,r):
     before=len(o.data.vertices)

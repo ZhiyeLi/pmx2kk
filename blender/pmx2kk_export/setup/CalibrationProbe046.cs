@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using BepInEx;
 using UnityEngine;
-[BepInPlugin("local.pmx2kk.environment", "PMX2KK environment capture", "0.4.7")]
+[BepInPlugin("local.pmx2kk.environment", "PMX2KK environment capture", "0.4.8")]
 [BepInProcess("Koikatu.exe")][BepInProcess("CharaStudio.exe")]
 public class CalibrationProbe046:BaseUnityPlugin {
  string root; bool started; DateTime deadline;

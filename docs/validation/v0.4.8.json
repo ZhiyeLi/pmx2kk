@@ -1,0 +1,83 @@
+{
+  "version": "0.4.8",
+  "runtime": "0.3.16",
+  "regression": {
+    "ganyu": {
+      "channels": 115,
+      "vertices": 2411,
+      "max_delta_error": 1.2517751764304553e-09,
+      "max_neutral_error": 6.663520524420285e-09
+    },
+    "rossi": {
+      "channels": 115,
+      "vertices": 2732,
+      "max_delta_error": 9.4890501150942e-10,
+      "max_neutral_error": 7.277099907504157e-09
+    },
+    "leviathan": {
+      "channels": 115,
+      "vertices": 2115,
+      "max_delta_error": 3.5109088504816415e-09,
+      "max_neutral_error": 7.767909930916201e-09
+    },
+    "shimakaze": {
+      "channels": 115,
+      "vertices": 5646,
+      "max_delta_error": 1.626502537098764e-09,
+      "max_neutral_error": 6.7869036429943325e-09
+    }
+  },
+  "full_exports": {
+    "export": {
+      "complete": true,
+      "source_scene_preserved": true,
+      "channels": 115,
+      "max_delta_error": 1.251100623276779e-09
+    },
+    "export-rossi": {
+      "complete": true,
+      "source_scene_preserved": true,
+      "channels": 115,
+      "max_delta_error": 9.66451478082947e-10
+    }
+  },
+  "native": [
+    {
+      "test": "studio-eyes",
+      "completed": true,
+      "exit_confirmed": true,
+      "screenshots": 74,
+      "native_eye_endpoints": 56,
+      "combined_gaze_expressions": 9
+    },
+    {
+      "test": "studio-mouth",
+      "completed": true,
+      "exit_confirmed": true,
+      "screenshots": 89,
+      "native_mouth_endpoints": 86
+    },
+    {
+      "test": "maker-mouth",
+      "completed": true,
+      "exit_confirmed": true,
+      "screenshots": 89,
+      "native_mouth_endpoints": 86
+    }
+  ],
+  "upgrade": {
+    "old_error_reproduced": true,
+    "failed_install_recovered_without_restart": true,
+    "scene_preserved": true,
+    "child_modules_refreshed": true,
+    "direct_reload": true,
+    "reenable": true
+  },
+  "process_lifecycle_tests": 13,
+  "dependency_tests": 5,
+  "mismatch_payload_rejected": true,
+  "original_bundle_preserved_on_failure": true,
+  "baseline_blink_max_axis_error": 0.04778621321080808,
+  "game_assets_distributed": false,
+  "source_specific_patches": false
+}

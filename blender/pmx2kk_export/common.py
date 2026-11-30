@@ -5,7 +5,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = '0.4.7'
+VERSION = '0.4.8'
 ROOT = Path(__file__).resolve().parent
 ROLES = [('AUTO', '自动', ''), ('BODY', '身体 / 衣装', ''), ('HAIR', '头发', ''),
          ('HEAD_ACCESSORY', '头饰', ''), ('FACE', '脸部皮肤', ''), ('IRIS', '虹膜', ''),

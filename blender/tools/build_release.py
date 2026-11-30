@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
-VERSION = '0.4.7'
+VERSION = '0.4.8'
 RUNTIME = '0.3.16'
 
 
@@ -73,7 +73,7 @@ def main():
                 '退出 KK / CharaStudio，将本压缩包内容复制到原版 KK 根目录。\n'
                 '包含 BepInEx、BepisPlugins、KKAPI、ABMX、ResourceRedirector、ConfigurationManager、LitJSON。\n'
                 '已有 mod 环境请先备份，避免同一插件在不同子目录保留两份。\n'
-                '近期版本生成的已有 PNG / zipmod 无需重新导出即可应用本次修复。\n'
+                '本次表情修复需要用 0.4.8 重新导出 PNG / zipmod；仅更新运行时 DLL 不会修复旧资源。\n'
                 '本包不包含游戏程序集、校准数据或角色资产。第三方许可见 licenses 与说明。\n'
                 '物理为近似实现；大幅姿势下仍可能有衣料拉扯及局部碰撞形变。\n'
                 '源码和完整说明：https://github.com/ZhiyeLi/pmx2kk/releases/tag/v'+VERSION+'\n').encode('utf8'))

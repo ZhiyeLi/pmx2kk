@@ -37,16 +37,15 @@ for($bi=0;$bi -lt $rend.m_Bones.Count;$bi++){
 }
 $shape=$rend.m_Mesh.instance.m_Shapes;$old=@($shape.channels)
 $brow=@($anim.Meshes|Where-Object {$_.m_GameObject.instance.m_Name -eq 'cf_O_mayuge'})[0];$old+=@($brow.m_Mesh.instance.m_Shapes.channels)
-$shape.vertices.Clear();$shape.shapes.Clear();$shape.channels.Clear();$shape.fullWeights.Clear()
-foreach($m in $ws.Morphs){New-SourceMorph $anim $m $id $m.Name 0.00000000000001}
-$channels=@($shape.channels);$shape.channels.Clear()
 if($old.Count -ne $spec.shapes.Count){throw 'Unexpected source expression count'}
 for($i=0;$i -lt $old.Count;$i++){if($old[$i].name -ne $spec.shapes[$i]){throw 'Native expression interface changed; recalibrate'}}
-for($i=0;$i -lt $old.Count;$i++){
- $name=('p{0:d3}' -f $i);$match=@($channels|Where-Object {$_.name -eq $name -or $_.name.EndsWith('.'+$name)})
- if($match.Count -ne 1){throw ('Missing imported channel '+$name)}
- $ch=$match[0];$ch.name=$old[$i].name;$ch.nameHash=$old[$i].nameHash;$shape.channels.Add($ch)
+if(-not ('PMX2KKSourceMorphWriter' -as [type])){
+ $refs=@('UnityBase.dll','UnityPlugin.dll') | ForEach-Object {Join-Path $r.sb3 ('plugins/'+$_)}
+ $refs+=@((Join-Path $r.sb3 'SlimDX.dll'),(Join-Path $r.sb3 'SB3Utility.dll'),'System.Core.dll')
+ Add-Type -Path (Join-Path $PSScriptRoot 'SourceMorphWriter.cs') -ReferencedAssemblies $refs
 }
+$audit=[PMX2KKSourceMorphWriter]::Write($rend,[UnityPlugin.MeshBlendShapeChannel[]]$old,(Join-Path $job 'source-head-shapes.bin'))
+[IO.File]::WriteAllText((Join-Path $job 'source-head-shapes-audit.json'),$audit)
 # Keep native references valid but remove their triangles to prevent duplicate eyes,
 # brows, tongue, teeth, and tears from being re-enabled by native visibility code.
 foreach($mesh in $anim.Meshes){if($mesh -ne $rend){

@@ -1,4 +1,4 @@
-PMX2KK Scene Export 0.4.7
+PMX2KK Scene Export 0.4.8
 Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
 
 安装
@@ -21,8 +21,8 @@ zipmod 放入 KK/mods，PNG 放入 KK/UserData/chara/female。
 点击“打开 KK 运行依赖”，将目录内容复制到 KK 根目录，即可安装所需游戏插件。
 保形头模还需要 PMX2KK.SourceHeadBridge.dll。导出目录的 PMX2KK-Runtime 子目录提供该 DLL，
 将所需版本复制到 KK/BepInEx/plugins；仅保留一份同名插件。本版需要 0.3.16 运行库，请替换旧版后重启游戏。
-本轮加强后台校准进程的回收与退出确认；运行库保持 0.3.16，已有 PNG 与 zipmod 无需重新导出。
-从 0.4.6 升级后重新点击首次配置即可，无需删除旧环境或手工结束插件创建的后台进程。
+本轮修复表情轴向及同顶点数分件匹配错误。必须重新导出并成对替换 PNG / zipmod。
+已有正确配置的转换环境可以直接使用，无需重新校准。覆盖安装会重新载入插件自己的子模块。
 导出器不会向游戏目录安装文件。整个衣装沿用当前转换内核，占用一个上衣槽。
 
 可编辑内容

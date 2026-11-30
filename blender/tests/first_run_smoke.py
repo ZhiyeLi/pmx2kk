@@ -16,13 +16,20 @@ bpy.ops.preferences.addon_enable(module='pmx2kk_export')
 import pmx2kk_export as addon
 ROOT=Path(addon.__file__).resolve().parent
 assert ROOT != (Path(__file__).resolve().parents[1]/'pmx2kk_export').resolve()
-assert tuple(addon.bl_info['version'])==(0,4,7)
-assert bpy.ops.pmx2kk_scene.setup_environment(directory=config['original_game'])=={'FINISHED'}
-while addon.setup_ui.TASK:
- addon.setup_ui.poll();time.sleep(1)
-assert addon.setup_ui.LAST['phase']=='complete',addon.setup_ui.LAST
+assert tuple(addon.bl_info['version'])==(0,4,8)
+if config.get('environment'):
+ # Export-only regression may reuse a separately verified local calibration.
+ # Omit this option for the full empty-environment setup acceptance test.
+ environment=json.loads(Path(config['environment']).read_text(encoding='utf-8-sig'))
+ prefs=addon.preferences(bpy.context)
+ for key in addon.CONFIG_KEYS:setattr(prefs,key,environment[key])
+else:
+ assert bpy.ops.pmx2kk_scene.setup_environment(directory=config['original_game'])=={'FINISHED'}
+ while addon.setup_ui.TASK:
+  addon.setup_ui.poll();time.sleep(1)
+ assert addon.setup_ui.LAST['phase']=='complete',addon.setup_ui.LAST
 assert not addon.dependency_errors(addon.configuration(bpy.context))
-(case/'setup-result.json').write_text(json.dumps(addon.setup_ui.LAST,ensure_ascii=False,indent=2),encoding='utf8')
+(case/'setup-result.json').write_text(json.dumps(dict(reused_environment=bool(config.get('environment')),status=addon.setup_ui.LAST),ensure_ascii=False,indent=2),encoding='utf8')
 sys.path.insert(0,str(ROOT/'engine'))
 from worker import enable_mmd
 enable_mmd(config['mmd'])

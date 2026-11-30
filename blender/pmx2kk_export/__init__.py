@@ -1,14 +1,29 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,4,7),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,4,8),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
+import sys
+import types
 import json
 import os
 import subprocess
 import time
 import uuid
 from pathlib import Path
+# Blender reloads only the package entry point after replacing an installed ZIP.
+# Cached children otherwise mix old common.py with new setup/export operators.
+# Also handle retrying an enable after Blender removed a failed root import.
+if 'unregister' in globals() and any(getattr(cls, 'is_registered', False) for cls in globals().get('CLASSES', ())):
+    unregister()
+_prefix = __name__ + '.'
+for _name in list(sys.modules):
+    if _name.startswith(_prefix):
+        del sys.modules[_name]
+for _name, _value in list(globals().items()):
+    if isinstance(_value, types.ModuleType) and _value.__name__.startswith(_prefix):
+        del globals()[_name]
+importlib.invalidate_caches()
 import bpy
 from bpy.props import StringProperty, BoolProperty, FloatProperty, EnumProperty, PointerProperty, CollectionProperty, IntProperty
 from bpy_extras.io_utils import ImportHelper, ExportHelper

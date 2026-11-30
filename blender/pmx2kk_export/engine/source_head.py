@@ -144,6 +144,8 @@ def prepare(parts,recipe,head,job):
     biases=[0.,0.]
     for op,cl in set(zip(interface['eye_open'],interface['eye_close'])):
         if op!=cl:deltas[op]=(deltas[op]-(1-interface['eye_max_open'])*deltas[cl])/interface['eye_max_open']
+    from source_shapes import write as write_shapes
+    write_shapes(job/'source-head-shapes.bin',vertices@U.T,deltas@U.T,uv,[3]+[p['vertices'] for p in evidence])
     armdata=bpy.data.armatures.new('PMX source face rig');arm=bpy.data.objects.new('PMX source face rig',armdata);bpy.context.collection.objects.link(arm);bpy.ops.object.select_all(action='DESELECT');arm.select_set(True);bpy.context.view_layer.objects.active=arm;bpy.ops.object.mode_set(mode='EDIT')
     root=armdata.edit_bones.new('cf_J_N_FaceRoot');root.head=(0,0,0);root.tail=(0,0,.1)
     for side in ['L','R']:
@@ -165,7 +167,11 @@ def prepare(parts,recipe,head,job):
         for name,value in row.items():
             if value>1e-7:vg[name].add([i],float(value),'REPLACE')
     obj.parent=arm;obj.matrix_world=Matrix.Identity(4);modifier=obj.modifiers.new('Source face / native gaze','ARMATURE');modifier.object=arm
-    export(obj,arm,job/'face.fbx')
+    # Bake the axis basis into neutral and shape geometry for FBX consumers.
+    # The KK backend uses the explicit indexed payload above and validates it
+    # against this mesh. Native bone bind poses are supplied below
+    # through source-head-build.json, independently of the FBX armature.
+    export(obj,arm,job/'face.fbx',bake_space_transform=True)
     for name,matrix in skin.matrices.items():arm.pose.bones[name].matrix=Matrix(matrix)@arm.pose.bones[name].bone.matrix_local
     write_json(job/'source-head-color.json',[dict(position=v.tolist(),weight=float(w)) for v,w in zip(vertices@U.T,np.r_[np.zeros(3),color_weights]) if w>1e-6])
     data=dict(schema=1,method='authored PMX geometry and morphs / native KK FaceBlendShape',materials=materials,shapes=names,binds=binds,vertices=len(vertices),eye_max_open=interface['eye_max_open'],parts=evidence,source_sha256=recipe['identity']['source_sha256'],interface_sha256=fingerprint(INTERFACE),calibration=str(envpath),normalization=head['report'],body_changed=False,eye_abmx_modifiers=eye_modifiers,iris_depth_bias=biases,internal_placeholder_vertices=3,occlusion=occlusion,tongue=tongue,mouth=mouth,skin=skin.evidence(),neck_rest_adjustment_max=float(np.linalg.norm(source_neck_delta,axis=1).max()))
