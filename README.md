@@ -1,5 +1,7 @@
 # pmx2KK
 
+📺 **[实机教程视频（哔哩哔哩）](https://www.bilibili.com/video/BV1ho1YzGEg9)**
+
 **Blender 插件 0.4.10 · KK 运行库 0.3.18 · Windows / Blender 4.5 LTS / 原版 Koikatsu**
 
 将 PMX 导入 Blender，编辑当前角色后，直接导出配套的 `.zipmod` 与 `.png` 人物卡。无需先把修改后的场景导出回 PMX。新版保留源头模，适配 KK 身体与表情，并提供近似的衣发、饰品物理。
