@@ -99,3 +99,12 @@ preflight.py 展示修复警告及明确的未映射错误；facefit.py 纳入�
 SeamColor35.cs 将肤色取样与接缝改色分离；仅当重建后身体遮罩峰值不足固定门槛，
 改用剩余峰值的 70% 取样，记录阈值与样本数，不改几何及渐变遮罩。
 独立核心需迁移 Python 清理与 C# 取样两部分；物理算法、场景协议未变。
+
+0.4.10 / 内核与运行库 0.3.18 增量
+新增 runtime/AbmxCompatibility50.cs，由当前已加载类型解析接口；NativeMotion39 使用中性的
+Component / object 和每帧缩放快照，去除特定 ABMX / KKAPI 程序集引用。
+SourceHeadBridge 分离头部与运动 Harmony 钩子，运动失败仅回滚自己的补丁组。
+Integration35 在 ContactSkin 和原生物理修改前验证身体拓扑、骨序和校准数组。
+独立核心需同时迁移上述四份 C#、runtime/build.ps1 及 facefit.py 的缓存签名。
+固定 ABMX 5.2.3 仅用于首次配置/隔离校准；运行时不覆盖玩家安装，不写入角色特例。
+卡协议、离线拟合和碰撞公式未变；旧卡可直接更新运行库。KKS 需要独立人体校准路线。

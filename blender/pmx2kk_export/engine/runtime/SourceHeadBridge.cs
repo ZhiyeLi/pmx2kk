@@ -6,11 +6,13 @@ using BepInEx;
 using HarmonyLib;
 using UnityEngine;
 namespace PMX2KK {
- [BepInPlugin("local.pmx2kk.sourceheadbridge","PMX2KK source head bone bridge","0.3.17")]
+ [BepInPlugin("local.pmx2kk.sourceheadbridge","PMX2KK source head bone bridge","0.3.18")]
+ [BepInDependency("KKABMX.Core",BepInDependency.DependencyFlags.SoftDependency)]
  public sealed class SourceHeadBridge:BaseUnityPlugin {
   const string Prefix="PMX2KK_BODY_";
   void Awake(){
-   var harmony=new Harmony("local.pmx2kk.sourceheadbridge");NativeMotion39.Patch(harmony);RuntimeCompatibility41.Patch(harmony);
+   var harmony=new Harmony("local.pmx2kk.sourceheadbridge");
+   try {
    harmony.Patch(typeof(SkinnedCollisionHelper).GetMethod("Init"),new HarmonyMethod(typeof(ContactSkin41).GetMethod("BeforeInit")));
    harmony.Patch(typeof(ChaControl).GetMethod("Reload"),new HarmonyMethod(typeof(SourceHeadBridge).GetMethod("BeforeReload",BindingFlags.NonPublic|BindingFlags.Static)));
    foreach(var name in new[]{"AssignedWeights","AssignedWeightsAndSetBounds"}){
@@ -18,16 +20,26 @@ namespace PMX2KK {
     harmony.Patch(method,new HarmonyMethod(typeof(SourceHeadBridge).GetMethod("BeforeAssign",BindingFlags.NonPublic|BindingFlags.Static)));
    }
    harmony.Patch(typeof(ShapeHeadInfoFemale).GetMethod("Update"),null,new HarmonyMethod(typeof(SourceHeadBridge).GetMethod("AfterNativeHeadUpdate",BindingFlags.NonPublic|BindingFlags.Static)));
-   harmony.Patch(typeof(DynamicBone).GetMethod("SetupParticles",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),null,new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterSetup")));
-   harmony.Patch(typeof(DynamicBone).GetMethod("UpdateDynamicBones",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeSimulate")));
-   harmony.Patch(typeof(DynamicBone).GetMethod("ApplyParticlesToTransforms",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeApply")));
-   harmony.Patch(typeof(DynamicBone).GetMethod("UpdateParticles2",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeNativeConstraints")),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterNativeConstraints")));
-   harmony.Patch(typeof(DynamicBone).GetMethod("UpdateParticles1",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),null,new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterNativeIntegration")));
-   Logger.LogInfo("Source head bridge 0.3.17: named body bindings; stable source head basis after native shape refresh");
+   Logger.LogInfo("PMX2KK core head bindings ready; Unity="+Application.unityVersion);
+   }catch(Exception ex){Unpatch(harmony);Logger.LogError("PMX2KK core initialization failed: "+ex);enabled=false;return;}
+   var motion=new Harmony("local.pmx2kk.sourceheadbridge.motion");
+   try {
+   Logger.LogInfo("PMX2KK ABMX resolved: "+AbmxCompatibility50.Initialize());
+   NativeMotion39.Patch(motion);RuntimeCompatibility41.Patch(motion);
+   motion.Patch(typeof(DynamicBone).GetMethod("SetupParticles",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),null,new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterSetup")));
+   motion.Patch(typeof(DynamicBone).GetMethod("UpdateDynamicBones",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeSimulate")));
+   motion.Patch(typeof(DynamicBone).GetMethod("ApplyParticlesToTransforms",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeApply")));
+   motion.Patch(typeof(DynamicBone).GetMethod("UpdateParticles2",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("BeforeNativeConstraints")),new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterNativeConstraints")));
+   motion.Patch(typeof(DynamicBone).GetMethod("UpdateParticles1",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public),null,new HarmonyMethod(typeof(PhysicsContact35).GetMethod("AfterNativeIntegration")));
+   integrationReady=true;
+   }catch(Exception ex){Unpatch(motion);Logger.LogError("PMX2KK motion integration unavailable; core head bindings remain active. "+ex);}
+   Logger.LogInfo("Source head bridge 0.3.18: named body bindings; stable source head basis after native shape refresh");
   }
+  static void Unpatch(Harmony h){foreach(var method in h.GetPatchedMethods().ToArray())h.Unpatch(method,HarmonyPatchType.All,h.Id);}
   static void BeforeReload(ChaControl __instance){var bridge=__instance.GetComponent<Integration35>();if(bridge!=null)bridge.SuspendForReload();}
+  bool integrationReady;
   float nextScan;
-  void Update(){if(Time.unscaledTime<nextScan)return;nextScan=Time.unscaledTime+.5f;foreach(var cc in UnityEngine.Object.FindObjectsOfType<ChaControl>()){var face=cc.rendFace as SkinnedMeshRenderer;if(face!=null&&face.sharedMesh!=null&&(face.sharedMesh.name.StartsWith("PMX2KK_SourceHead_035__")||face.sharedMesh.name.StartsWith("PMX2KK_SourceHead_036__"))&&cc.GetComponent<Integration35>()==null)cc.gameObject.AddComponent<Integration35>();}}
+  void Update(){if(!integrationReady)return;if(Time.unscaledTime<nextScan)return;nextScan=Time.unscaledTime+.5f;foreach(var cc in UnityEngine.Object.FindObjectsOfType<ChaControl>()){var face=cc.rendFace as SkinnedMeshRenderer;if(face!=null&&face.sharedMesh!=null&&(face.sharedMesh.name.StartsWith("PMX2KK_SourceHead_035__")||face.sharedMesh.name.StartsWith("PMX2KK_SourceHead_036__"))&&cc.GetComponent<Integration35>()==null)cc.gameObject.AddComponent<Integration35>();}}
   static readonly FieldInfo HeadBones=typeof(ShapeInfoBase).GetField("dictDst",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
   static void AfterNativeHeadUpdate(ShapeHeadInfoFemale __instance){
    // Native Update (also called directly by ABMX) compensates body ancestry.

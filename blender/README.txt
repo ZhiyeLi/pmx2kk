@@ -1,4 +1,4 @@
-PMX2KK Scene Export 0.4.9
+PMX2KK Scene Export 0.4.10
 Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
 
 安装
@@ -20,10 +20,12 @@ Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
 zipmod 放入 KK/mods，PNG 放入 KK/UserData/chara/female。
 点击“打开 KK 运行依赖”，将目录内容复制到 KK 根目录，即可安装所需游戏插件。
 保形头模还需要 PMX2KK.SourceHeadBridge.dll。导出目录的 PMX2KK-Runtime 子目录提供该 DLL，
-将所需版本复制到 KK/BepInEx/plugins；仅保留一份同名插件。本版需要 0.3.17 运行库，请替换旧版后重启游戏。
-本轮加入少量全局控制骨残留权重的自动清理，在导出副本处理并保留逐顶点记录。
-此前被拒绝的模型请重新导出；已成功生成的 0.4.8 卡无需重导，已有转换环境无需重新校准。
-修复信息见导出警告及 skin-weight-repair.json；大权重、未知骨骼和邻域证据不足仍会阻止导出。
+将所需版本复制到 KK/BepInEx/plugins；仅保留一份同名插件。本版需要 0.3.18 运行库，请替换旧版后重启游戏。
+已有依赖环境优先使用 Release 的 PMX2KK-Runtime-0.4.10.zip，仅替换我们的 DLL，保留当前 ABMX。
+旧 DLL 备份放到 plugins 目录之外。已有卡和 zipmod 无需重导，现有转换环境无需重新校准。
+本版动态校验当前 ABMX 接口；首次配置的独立校准环境仍固定使用已测试的 ABMX 5.2.3。
+缺失或不兼容依赖会明确报告，头部基础绑定与身体/运动适配分开初始化。
+KKS 头部定位已验证修复，但身体拓扑不同，尚不支持完整 KKS 适配，不能安装 KK 依赖包。
 导出器不会向游戏目录安装文件。整个衣装沿用当前转换内核，占用一个上衣槽。
 
 可编辑内容

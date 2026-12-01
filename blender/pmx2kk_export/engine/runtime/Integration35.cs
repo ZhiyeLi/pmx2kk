@@ -67,6 +67,7 @@ namespace PMX2KK {
    var operation=AssetBundleManager.LoadAsset("chara/pmx2kk/"+key+"/face.unity3d",Face.sharedMesh.name.StartsWith("PMX2KK_SourceHead_036__")?"pmx2kk_runtime036":"pmx2kk_runtime035",typeof(TextAsset),null);
    var asset=operation==null?null:operation.GetAsset<TextAsset>();if(asset==null)throw new Exception("Embedded runtime descriptor missing");
    LitJson.JsonMapper.RegisterImporter<double,float>(x=>(float)x);LitJson.JsonMapper.RegisterImporter<int,float>(x=>(float)x);var reader=new LitJson.JsonReader(asset.text);reader.SkipNonMembers=true;Config=LitJson.JsonMapper.ToObject<Config35>(reader);if(Config==null||(Config.schema!=1&&Config.schema!=2))throw new Exception("Runtime descriptor schema mismatch");
+   ValidateBody();
    native=cc.objBodyBone.GetComponentsInChildren<Transform>(true).GroupBy(x=>x.name).ToDictionary(g=>g.Key,g=>g.First());neutral=Config.neutral.ToDictionary(r=>r.name,r=>M(r.values));
    nativeMotion=new NativeMotion39(this,cc);nativeMotion.ApplyScales();NativePhysicsBones=nativeMotion.BodyBones;NativeGazeBones=nativeMotion.EyeBones;StableScaleBones=nativeMotion.ScaleBones;
     if(Config.body.rebased)Contacts=new ContactSkin41(this,Body.sharedMesh);
@@ -83,6 +84,13 @@ namespace PMX2KK {
     for(int i=0;i<r.bones.Length;i++)if(r.bones[i].name=="cf_J_hairF_top")binds[i]=r.bones[i].worldToLocalMatrix*native["cf_s_head"].localToWorldMatrix;
     mesh.bindposes=binds;AssignSkin(r,mesh,r.bones);restore.First(x=>x.renderer==r).patchedMesh=mesh;
    }
+  }
+  void ValidateBody(){
+   var d=Config.body;var mesh=Body==null?null:Body.sharedMesh;
+   if(d==null||mesh==null)throw new Exception("PMX2KK body calibration or renderer missing");
+   if(mesh.vertexCount!=d.vertex_count||mesh.blendShapeCount!=0)throw new Exception("PMX2KK body topology mismatch: calibrated="+d.vertex_count+", loaded="+mesh.vertexCount+", blendShapes="+mesh.blendShapeCount+", mesh="+mesh.name+", Unity="+Application.unityVersion+". Use the original body matching the export calibration; KK to KKS card conversion does not convert the fitted body mesh. Check body replacement / Uncensor Selector mods. No fitted body or motion changes were applied.");
+   if(Body.bones.Any(b=>b==null)||!Body.bones.Select(b=>b.name).SequenceEqual(d.bones.Take(Body.bones.Length)))throw new Exception("PMX2KK body bone order differs from export calibration; restore the calibrated body before loading this character");
+   if(d.rebased&&(d.rest_vertices==null||d.rest_vertices.Length!=d.vertex_count*3||d.rest_skin==null||d.rest_skin.Length<mesh.bindposes.Length))throw new Exception("PMX2KK body calibration arrays are incomplete");
   }
   void ApplyBody(){
    var d=Config.body;var old=Body.sharedMesh;if(old.vertexCount!=d.vertex_count||old.blendShapeCount!=0)throw new Exception("Native body topology differs from calibration");

@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-01",
+  "addon": "0.4.10",
+  "runtime": "0.3.18",
+  "strategy": "loaded ABMX interface validation; pinned first-run calibration",
+  "adapter_fixture_tests": 5,
+  "package": {
+    "package_sha256": "c85c237b8795b55783ea6c441dacba58e205cc5d8bdfb94ea49a7209f88b5a70",
+    "source_files_verified": 120,
+    "fresh_install": true,
+    "enabled": true,
+    "disabled": true,
+    "private_config_absent": true
+  },
+  "upgrade": {
+    "old_error_reproduced": true,
+    "failed_install_recovered_without_restart": true,
+    "scene_preserved": true,
+    "child_modules_refreshed": true,
+    "direct_reload": true,
+    "reenable": true
+  },
+  "scene_export": {
+    "passed": true,
+    "source_scene_unchanged": true,
+    "reused_calibration": true,
+    "elapsed_seconds": 117,
+    "weight_repair_vertices": 26,
+    "shape_roundtrip": {
+      "channels": 115,
+      "vertices": 2685,
+      "max_delta_error": 8.677614948512856e-10,
+      "max_neutral_error": 4.658413300274724e-09
+    }
+  },
+  "native_kk": {
+    "abmx": "KKABMX 5.2.3",
+    "ready": true,
+    "failed": false,
+    "dynamic_chains": 44,
+    "native_physics_bones": 10,
+    "native_gaze_bones": 2,
+    "poses": [
+      "stand",
+      "walk",
+      "stretch",
+      "sit",
+      "crouch"
+    ],
+    "original_card_reused": true,
+    "process_exit_confirmed": true
+  },
+  "kks": {
+    "abmx": "KKSABMX 5.0.5",
+    "old_head_offset_reproduced": true,
+    "head_binding_fixed": true,
+    "full_integration_supported": false,
+    "ready": false,
+    "failed": true,
+    "calibrated_vertices": 8302,
+    "actual_vertices": 8387,
+    "body_modifications_applied": false,
+    "process_exit_confirmed": true
+  },
+  "migration": {
+    "original_modifiers": 274,
+    "converted_modifiers": 255,
+    "retained_parameters_changed": 0,
+    "removed_identity_modifiers": 19
+  },
+  "user_confirmation": {
+    "dll_replacement_fixed_problem": true,
+    "remote_abmx_version_unknown": true
+  },
+  "runtime_assemblies": {
+    "release": {
+      "references": [
+        "mscorlib, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "BepInEx, Version=5.4.23.6, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "0Harmony, Version=2.9.0.0, Culture=neutral, PublicKeyToken=null",
+        "Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "System.Core, Version=3.5.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "LitJSON, Version=0.19.0.0, Culture=neutral, PublicKeyToken=null"
+      ],
+      "sha256": "0e99257f9c3e7110026c22db75e12931845cbec7890cf1e9953be4fd1390bbd0"
+    },
+    "export": {
+      "references": [
+        "mscorlib, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "BepInEx, Version=5.4.23.6, Culture=neutral, PublicKeyToken=null",
+        "UnityEngine, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "0Harmony, Version=2.9.0.0, Culture=neutral, PublicKeyToken=null",
+        "Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+        "System.Core, Version=3.5.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+        "LitJSON, Version=0.19.0.0, Culture=neutral, PublicKeyToken=null"
+      ],
+      "sha256": "472b388c5edf03375e6f86fe2ac5df13eb3be54fb4b6c387794bdfdeb6d0411a"
+    }
+  },
+  "runtime_only_contains_no_third_party_dll": true,
+  "all_owned_blender_processes_exited": true,
+  "artifacts": {
+    "PMX2KK-Blender-0.4.10.zip": {
+      "size": 2646121,
+      "sha256": "c85c237b8795b55783ea6c441dacba58e205cc5d8bdfb94ea49a7209f88b5a70"
+    },
+    "PMX2KK-Dependency-Sources-0.4.10.zip": {
+      "size": 24310966,
+      "sha256": "609f9b691aa006a21373f315a284213d2af067973c179436b52ec6a939ba2fdf"
+    },
+    "PMX2KK-KK-Dependencies-0.4.10.zip": {
+      "size": 1754319,
+      "sha256": "18e8f21a37c125d9b85fa44ad81c109a45f866989a3258e93f7daa1224785dc9"
+    },
+    "PMX2KK-Runtime-0.4.10.zip": {
+      "size": 44579,
+      "sha256": "bdc35ec1ae2d18015292ce616ffb835a0932db6244d17810b947c78d033712ef"
+    }
+  }
+}

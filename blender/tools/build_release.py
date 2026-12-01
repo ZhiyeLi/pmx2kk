@@ -7,8 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
-VERSION = '0.4.9'
-RUNTIME = '0.3.17'
+VERSION = '0.4.10'
+RUNTIME = '0.3.18'
 
 
 def digest(path):
@@ -73,13 +73,26 @@ def main():
                 '退出 KK / CharaStudio，将本压缩包内容复制到原版 KK 根目录。\n'
                 '包含 BepInEx、BepisPlugins、KKAPI、ABMX、ResourceRedirector、ConfigurationManager、LitJSON。\n'
                 '已有 mod 环境请先备份，避免同一插件在不同子目录保留两份。\n'
-                '此前被拒绝的模型需重新导出；颈部采样修复需要替换 DLL 并重启游戏。已有正常的 0.4.8 卡无需重导。\n'
+                '这是首次安装依赖包；已有正常依赖的用户优先使用 Runtime 单独升级包，保留现有 ABMX。\n'
+                '本次修复只需替换 PMX2KK DLL 并重启游戏，无需重新导出。不得将 KK 依赖包装入 KKS。\n'
                 '本包不包含游戏程序集、校准数据或角色资产。第三方许可见 licenses 与说明。\n'
                 '物理为近似实现；大幅姿势下仍可能有衣料拉扯及局部碰撞形变。\n'
                 '源码和完整说明：https://github.com/ZhiyeLi/pmx2kk/releases/tag/v'+VERSION+'\n').encode('utf8'))
             for path in (setup/'licenses').glob('*'):add(archive,'licenses/'+path.name,path.read_bytes())
             notices(archive, '')
         artifacts.append(runtime)
+        upgrade = output/f'PMX2KK-Runtime-{VERSION}.zip'
+        with zipfile.ZipFile(upgrade, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+            add(archive, 'BepInEx/plugins/PMX2KK.SourceHeadBridge.dll', args.runtime.read_bytes())
+            add(archive, 'README.txt', ('PMX2KK Runtime '+RUNTIME+' / Blender '+VERSION+'\n\n'
+                '已有 KK 依赖环境：退出游戏，备份旧 DLL 到 plugins 目录外，再替换本包中的 DLL。\n'
+                '仅保留一份 PMX2KK.SourceHeadBridge.dll。无需重新制卡或重新校准。\n'
+                '本包不覆盖 ABMX、KKAPI 或 BepInEx；运行库动态校验当前加载的 ABMX 接口。\n'
+                '缺少 ABMX 或接口不兼容时会明确报告，身体与物理适配仍需要有效依赖。\n'
+                'KKS 已验证头部绑定修复，但 KK 校准人体与 KKS 拓扑不同，尚不支持完整 KKS 身体适配。\n'
+                '完整说明：https://github.com/ZhiyeLi/pmx2kk/releases/tag/v'+VERSION+'\n').encode('utf8'))
+            add(archive, 'LICENSE', (REPO/'LICENSE').read_bytes())
+        artifacts.append(upgrade)
     sources = output/f'PMX2KK-Dependency-Sources-{VERSION}.zip'
     with zipfile.ZipFile(sources,'w',compression=zipfile.ZIP_DEFLATED) as archive:
         for row in json.loads((setup/'source-packages.json').read_text()):

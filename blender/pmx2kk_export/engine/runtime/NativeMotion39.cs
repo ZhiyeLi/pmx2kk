@@ -5,7 +5,7 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
-using KKABMX.Core;
+
 namespace PMX2KK {
  [Serializable] public class RestModifier39 {public string name;public float[] scale;}
  // The generated rest surface belongs to the card; each frame's displacement,
@@ -20,7 +20,7 @@ namespace PMX2KK {
   class Rest {public Vector3 position,scale;public Quaternion rotation;}
   class Gaze {public Transform target;public EyeObject source;public Quaternion rest,sourceRest;}
   class ScaleRest {public Transform bone;public Vector3 value,modifier;}
-  readonly List<ScaleRest> scales=new List<ScaleRest>();BoneController controller;ChaControl character;int modifierFrame=-1;Dictionary<string,BoneModifier> modifiers;
+  readonly List<ScaleRest> scales=new List<ScaleRest>();Component controller;ChaControl character;int modifierFrame=-1;Dictionary<string,Vector3> modifiers;
   class SavedParticle {public DynamicBone_Ver02.Particle particle;public Vector3 position,scale,local;}readonly List<SavedParticle> savedParticles=new List<SavedParticle>();
   readonly Integration35 owner;readonly Dictionary<Transform,Rest> rest=new Dictionary<Transform,Rest>();
   readonly Dictionary<Transform,Rest> referenceRest=new Dictionary<Transform,Rest>();
@@ -30,22 +30,22 @@ namespace PMX2KK {
   public static void Patch(Harmony h){
    h.Patch(typeof(ExpressionBone).GetMethod("LateUpdate",BF),null,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AfterExpression")));
    h.Patch(typeof(ChaControl).GetMethod("UpdateAlwaysShapeBody",BF),null,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AfterShape")));
-   h.Patch(typeof(BoneController).GetMethod("LateUpdate",BF),null,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AfterABMX")));
-   h.Patch(typeof(BoneController).GetMethod("HandleDynamicBoneModifiers",BindingFlags.Static|BindingFlags.NonPublic),new HarmonyMethod(typeof(NativeMotion39).GetMethod("AllowReset")));
-   h.Patch(typeof(BoneModifier).GetMethod("Apply"),new HarmonyMethod(typeof(NativeMotion39).GetMethod("AllowApply")));
+   h.Patch(AbmxCompatibility50.LateUpdate,null,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AfterABMX")));
+   h.Patch(AbmxCompatibility50.Reset,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AllowReset")));
+   h.Patch(AbmxCompatibility50.Apply,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AllowApply")));
    h.Patch(typeof(DynamicBone_Ver02).GetMethod("InitTransforms",BF),null,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AfterRest")));
    h.Patch(typeof(DynamicBone_Ver02).GetMethod("UpdateDynamicBones",BF),new HarmonyMethod(typeof(NativeMotion39).GetMethod("BeforeSimulate")));
    h.Patch(typeof(EyeLookCalc).GetMethod("EyeUpdateCalc"),null,new HarmonyMethod(typeof(NativeMotion39).GetMethod("AfterGaze")));
   }
   public static void AfterExpression(ExpressionBone __instance){var cc=__instance.GetComponentInParent<ChaControl>();if(cc!=null)AfterShape(cc);}
   public static void AfterShape(ChaControl __instance){var owner=__instance.GetComponent<Integration35>();if(owner!=null)owner.ApplyRestScales();}
-  public static void AfterABMX(BoneController __instance){var owner=__instance.GetComponent<Integration35>();if(owner!=null)owner.ApplyRestScales();}
+  public static void AfterABMX(Component __instance){var owner=__instance.GetComponent<Integration35>();if(owner!=null)owner.ApplyRestScales();}
   static bool Controlled(Transform t){NativeMotion39 m;return t!=null&&driven.TryGetValue(t,out m)&&m.owner!=null&&m.owner.Ready;}
   public static bool Owns(DynamicBone_Ver02 db){NativeMotion39 m;return solvers.TryGetValue(db,out m)&&m.owner!=null&&m.owner.Ready;}
-  public static bool AllowReset(BoneModifier modifier){return !Controlled(modifier.BoneTransform);}
-  public static bool AllowApply(BoneModifier __instance){return !Controlled(__instance.BoneTransform);}
+  public static bool AllowReset(object __0){return !Controlled(AbmxCompatibility50.Bone(__0));}
+  public static bool AllowApply(object __instance){return !Controlled(AbmxCompatibility50.Bone(__instance));}
   public NativeMotion39(Integration35 owner,ChaControl cc){
-   this.owner=owner;character=cc;controller=cc.GetComponent<BoneController>();var matrices=owner.Config.neutral.ToDictionary(x=>x.name,x=>Integration35.M(x.values));
+   this.owner=owner;character=cc;controller=cc.GetComponent(AbmxCompatibility50.Controller);var matrices=owner.Config.neutral.ToDictionary(x=>x.name,x=>Integration35.M(x.values));
    if(owner.Config.body.rebased)foreach(var db in cc.GetComponentsInChildren<DynamicBone_Ver02>(true)){
     foreach(var t in db.Bones){Matrix4x4 world,parent;if(t==null||t.parent==null||!matrices.TryGetValue(t.name,out world)||!matrices.TryGetValue(t.parent.name,out parent))continue;var local=parent.inverse*world;var value=new Rest{position=local.GetColumn(3),rotation=Quaternion.LookRotation(local.GetColumn(2),local.GetColumn(1)),scale=new Vector3(local.GetColumn(0).magnitude,local.GetColumn(1).magnitude,local.GetColumn(2).magnitude)};rest[t]=value;driven[t]=this;}
     if(db.Bones.Any(t=>t!=null&&rest.ContainsKey(t))){native.Add(db);solvers[db]=this;foreach(var p in ((IEnumerable)Particles.GetValue(db)).Cast<DynamicBone_Ver02.Particle>())savedParticles.Add(new SavedParticle{particle=p,position=p.InitLocalPosition,scale=p.InitLocalScale,local=p.LocalPosition});}
@@ -63,7 +63,7 @@ namespace PMX2KK {
    eye=cc.eyeLookCtrl==null?null:cc.eyeLookCtrl.eyeLookScript;
    if(eye!=null){foreach(var o in eye.eyeObjs){string name=o.eyeLR==EYE_LR.EYE_L?"EyeTargetL":"EyeTargetR";var t=owner.Face.bones.FirstOrDefault(b=>b!=null&&b.name==name);if(t==null)continue;eyeBindings++;if(t.IsChildOf(o.eyeTransform))continue;gaze.Add(new Gaze{source=o,target=t,rest=t.localRotation,sourceRest=(Quaternion)EyeRest.GetValue(o)});}eyes[eye]=this;}
   }
-  Vector3 ModifierScale(string name){if(controller==null)return Vector3.one;if(modifiers==null||modifierFrame!=Time.frameCount){modifierFrame=Time.frameCount;modifiers=controller.GetAllModifiers().Where(m=>m.BoneLocation<=BoneLocation.BodyTop).GroupBy(m=>m.BoneName).ToDictionary(g=>g.Key,g=>g.First());}BoneModifier entry;var v=modifiers.TryGetValue(name,out entry)?entry.GetModifier((ChaFileDefine.CoordinateType)character.fileStatus.coordinateType):null;return v==null?Vector3.one:v.ScaleModifier;}
+  Vector3 ModifierScale(string name){if(modifiers==null||modifierFrame!=Time.frameCount){modifierFrame=Time.frameCount;modifiers=AbmxCompatibility50.Scales(controller,character.fileStatus.coordinateType);}Vector3 v;return modifiers.TryGetValue(name,out v)?v:Vector3.one;}
   public void ApplyScales(){foreach(var row in scales){if(row.bone==null)continue;var current=ModifierScale(row.bone.name);var ratio=new Vector3(current.x/Mathf.Max(row.modifier.x,1e-6f),current.y/Mathf.Max(row.modifier.y,1e-6f),current.z/Mathf.Max(row.modifier.z,1e-6f));row.bone.localScale=Vector3.Scale(row.value,ratio);}}
   public void Initialize(){foreach(var db in native){Restore(db);db.ResetParticlesPosition();}if(eye!=null)UpdateGaze();}
   void Restore(DynamicBone_Ver02 db){

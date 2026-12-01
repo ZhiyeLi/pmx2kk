@@ -59,7 +59,7 @@ def run(request_path):
         h.update(str(request['config']).encode());h.update(VERSION.encode());digest=h.hexdigest();key='s'+digest[:12]+'b041'
         cfg=request['config'];job=task/'work'/key;job.mkdir(parents=True)
         data=read_json(task/'input/scene.json')
-        r=dict(schema=1,version='0.3.17',source_kind='BLENDER_SCENE',source=str(job/'source.json'),output=str(job.parent),
+        r=dict(schema=1,version='0.3.18',source_kind='BLENDER_SCENE',source=str(job/'source.json'),output=str(job.parent),
                game=cfg['game'],sb3=cfg['sb3'],mmd='',shader_template=cfg['shader_template'],base_card=cfg['base_card'],
                name=data['name'],identity=dict(key=key,guid='local.pmx2kk.blender.'+key,source_sha256='',
                ids={n:100000+int(digest[i:i+6],16) for n,i in [('hair',0),('outfit',6),('face',12),('iris_l',18),('iris_r',24)]}),
@@ -102,7 +102,7 @@ def run(request_path):
         (runtime_dir/'安装说明.txt').write_text('将本目录的 PMX2KK.SourceHeadBridge.dll 复制到 KK/BepInEx/plugins。游戏中只保留一份该插件。\n本目录仅供手动安装；导出器不会修改游戏目录。\n',encoding='utf-8-sig')
         status('publishing','正在写入人物卡与 zipmod',job=str(job),progress=.98)
         destinations=publish_pair(outputs,target)
-        delivery=dict(addon_version=VERSION,engine_version='0.3.17',source='current Blender scene',pmx_reads=0,
+        delivery=dict(addon_version=VERSION,engine_version='0.3.18',source='current Blender scene',pmx_reads=0,
                       snapshot_sha256=digest,outputs=[dict(path=str(p),sha256=sha256(p)) for p in destinations],
                       runtime_plugin=str(runtime_target),job=str(job),warnings=automation['warnings'],game_verified=False)
         write_json(task/'delivery.json',delivery)
