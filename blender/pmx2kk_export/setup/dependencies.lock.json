@@ -70,5 +70,32 @@
     "url": "https://github.com/LitJSON/litjson/releases/download/0.19.0/LitJson.0.19.0.nupkg",
     "sha256": "36d4d13f28985013d42a30ff93efabd8e5d94cf036c61221c4f67c26c390c5f6",
     "size": 352418
+  },
+  {
+    "id": "modbone",
+    "repository": "IllusionMods/ModBoneImplantor",
+    "tag": "v1.1.2",
+    "name": "KK_ModBoneImplantor_v1.1.2.0.zip",
+    "url": "https://github.com/IllusionMods/ModBoneImplantor/releases/download/v1.1.2/KK_ModBoneImplantor_v1.1.2.0.zip",
+    "sha256": "885483ab2f335002feaf7332701914273e6bcc545504bdc84e0b49bb058adf67",
+    "size": 10985
+  },
+  {
+    "id": "uncensor",
+    "repository": "IllusionMods/KK_Plugins",
+    "tag": "v258",
+    "name": "KK_UncensorSelector.v3.12.2.zip",
+    "url": "https://github.com/IllusionMods/KK_Plugins/releases/download/v258/KK_UncensorSelector.v3.12.2.zip",
+    "sha256": "494737ff67dab26dc29e54d91c0c1deffb760a756771e1ea6d0a8f4d8c045644",
+    "size": 813575
+  },
+  {
+    "id": "overlay",
+    "repository": "ManlyMarco/Illusion-Overlay-Mods",
+    "tag": "v6.3",
+    "name": "KK_OverlayMods_6.3.0.0.zip",
+    "url": "https://github.com/ManlyMarco/Illusion-Overlay-Mods/releases/download/v6.3/KK_OverlayMods_6.3.0.0.zip",
+    "sha256": "d017d5766bbae716cb9b6bb0614be196d10c62a607db36cb588dfeb39beb7a0b",
+    "size": 300833
   }
 ]

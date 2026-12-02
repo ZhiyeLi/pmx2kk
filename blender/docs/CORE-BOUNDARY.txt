@@ -1,3 +1,15 @@
+0.5.1 原生烘焙边界
+export_worker 在原场景适配和拟合完成后调用 engine/native_bake/pipeline.py。
+每次导出用自有私有 KK 副本测量当前角色；reference、baseline、standard 和 verified
+均在本次工作目录重新生成。原运行库只在 reference 阶段临时启用，用于取得拟合结果。
+其余阶段不加载自有运行库；最终 PNG + zipmod 只依赖公共组件。
+assets / correction / seam / colliders 根据本次输入生成骨架补偿、绑定、接缝与碰撞配置；
+package 和 validation 完成资源打包及实际游戏加载验证，确认所有进程退出后发布文件对。
+setup/dependencies.py 提供固定公共依赖和 CPython 3.11 wheel，不借用开发机 Python。
+不迁移原 DLL 的逐帧碰撞迭代或实时肤色重算。新路线不代表独立无 Blender 内核已经完成。
+
+以下保留历史边界记录：
+
 Blender 场景适配器与转换内核边界（0.4.5）
 
 源码目录：blender/

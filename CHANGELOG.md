@@ -1,3 +1,7 @@
+# 0.5.1 — 2026-12-02
+
+Blender 导出集成原生资源烘焙：交付 PNG + zipmod，不再要求自有游戏 DLL。每次从当前模型测量骨架补偿、接缝及碰撞，交付前在隔离游戏中自动加载校验。标准社区插件仍为依赖。见 [安装说明](docs/SETUP-v0.5.1.md)、[开发与验证](docs/DEVELOPMENT-v0.5.1.md) 和 [完整日志](blender/CHANGELOG.txt)。
+
 # 0.4.5 / KK runtime 0.3.15 — 2026-11-30
 
 发布 Blender 场景导出器，修复衣发跟随与低频摆振。详见 [发布说明](docs/RELEASE-v0.4.5.md) 和 [完整插件日志](blender/CHANGELOG.txt)。旧版源码保留在原目录。

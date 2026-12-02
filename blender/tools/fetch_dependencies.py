@@ -17,6 +17,17 @@ def main():
         if row['id']!='sb3':fetch(row['url'],SETUP/'packages'/row['name'],row['sha256'])
     fetch('https://www.7-zip.org/a/7zr.exe',SETUP/'packages/7zr.exe','256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282')
     for row in json.loads((SETUP/'source-packages.json').read_text()):fetch(row['url'],args.sources/row['file'],row['sha256'])
+    for row in json.loads((SETUP/'native-assets.lock.json').read_text()):fetch(row['url'],SETUP/'packages'/row['name'],row['sha256'])
+    (SETUP/'wheels').mkdir(exist_ok=True)
+    for row in json.loads((SETUP/'python-wheels.lock.json').read_text()):
+        target=SETUP/'wheels'/row['file']
+        if row.get('source_file'):
+            from source_wheel import build_tpk
+            source=args.sources/row['source_file']
+            fetch(row['url'],source,row['source_sha256'])
+            build_tpk(source,target)
+            if hashlib.sha256(target.read_bytes()).hexdigest()!=row['sha256']:raise ValueError('Built source wheel checksum mismatch')
+        else:fetch(row['url'],target,row['sha256'])
     print('All release inputs verified')
 
 if __name__=='__main__':main()

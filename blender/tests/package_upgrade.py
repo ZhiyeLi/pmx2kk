@@ -29,7 +29,7 @@ except RuntimeError as exc:
     failure = str(exc)
 assert 'launch_owned_process' in failure, 'Failed to reproduce the reported cached-module error: '+failure
 addon = install(fixed)
-assert tuple(addon.bl_info['version']) == (0,4,10)
+assert tuple(addon.bl_info['version']) == (0,5,1)
 assert sys.modules['pmx2kk_export.common'] is not previous_common
 assert addon.launch_owned_process is sys.modules['pmx2kk_export.common'].launch_owned_process
 assert addon.setup_ui.launch_owned_process is addon.launch_owned_process

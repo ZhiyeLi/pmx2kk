@@ -102,5 +102,37 @@
     "url": "https://codeload.github.com/BepInEx/BepInEx.Harmony/zip/d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa",
     "file": "bepinex-harmony-source.zip",
     "sha256": "f0ac461d591f16fb59c1f297bf951941443f088ff371847820bc500ecc10896a"
+  },
+  {
+    "id": "modbone",
+    "repository": "IllusionMods/ModBoneImplantor",
+    "tag": "v1.1.2",
+    "url": "https://codeload.github.com/IllusionMods/ModBoneImplantor/zip/refs/tags/v1.1.2",
+    "file": "modbone-source.zip",
+    "sha256": "b72b8b326519b37fc423a874ad8db04568a9a887726717e2b9119b93f20acebc"
+  },
+  {
+    "id": "uncensor",
+    "repository": "IllusionMods/KK_Plugins",
+    "tag": "v258",
+    "url": "https://codeload.github.com/IllusionMods/KK_Plugins/zip/refs/tags/v258",
+    "file": "uncensor-source.zip",
+    "sha256": "8659cc8f47b259a7f8c78adb8512f1293c9a2891c0a756d5de3a45045d0f1bc5"
+  },
+  {
+    "id": "overlay",
+    "repository": "ManlyMarco/Illusion-Overlay-Mods",
+    "tag": "v6.3",
+    "url": "https://codeload.github.com/ManlyMarco/Illusion-Overlay-Mods/zip/refs/tags/v6.3",
+    "file": "overlay-source.zip",
+    "sha256": "49e9c5d758f572ab9e1e67b30d1e81206ca262e583bb57c0f9ac4b5e44dee738"
+  },
+  {
+    "id": "tpk_ar",
+    "repository": "https://pypi.org/project/tpk-ar/",
+    "tag": "0.2.4",
+    "url": "https://files.pythonhosted.org/packages/fa/02/654a73cbd323970b5c1551881968dbadec1d697984fff5fdd33b66764dfc/tpk_ar-0.2.4.tar.gz",
+    "file": "tpk_ar-0.2.4.tar.gz",
+    "sha256": "d64897e5a0bcddd58e8a7d4dd922f372da984a0f98bc3b460ec869aab906ee78"
   }
 ]

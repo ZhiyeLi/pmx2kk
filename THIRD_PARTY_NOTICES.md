@@ -52,3 +52,24 @@ full Apache 2.0 license separately. The runtime DLL contains only project code;
 KK and Unity game assemblies remain external; the openly licensed dependencies are distributed separately as described above.
 VRM Add-on export workflows informed the scene adapter design; no VRM source
 code is bundled.
+
+Version 0.5.1 adds the unmodified public KK releases of ModBoneImplantor 1.1.2
+(MIT), UncensorSelector 3.12.2 (GPL-3.0), and OverlayMods 6.3 (LGPL-3.0).
+Corresponding tagged sources and license texts are included with the dependency
+source archive. The ModBoneImplantor SB3 template is the author's public modding
+template, pinned by commit and SHA-256 in native-assets.lock.json.
+The v1.1.2 tag does not contain a standalone license file; the supplied
+modbone-LICENSE-current.txt is the upstream repository's MIT notice at
+https://github.com/IllusionMods/ModBoneImplantor/blob/master/LICENSE .
+
+The Blender package now also includes pinned Windows / CPython 3.11 wheels for
+UnityPy and its dependencies. python-wheels.lock.json records official PyPI URLs,
+versions and hashes. Their original wheel metadata and licenses are preserved;
+the wheels are extracted privately, not installed into the user's Python.
+tpk_ar has no upstream wheel for the pinned release: its unchanged pure Python
+files are packaged from the verified PyPI sdist; the source archive, source hash
+and packaging provenance are supplied. Python library licenses remain their own
+(MIT/BSD/Apache-2.0/HPND as stated in each distribution's license files).
+No Koikatsu meshes, textures, cards, proprietary assemblies or author character
+snapshots are included in the Blender plugin. They are measured locally from the
+user's own game during setup and export.

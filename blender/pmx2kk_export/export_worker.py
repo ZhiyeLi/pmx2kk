@@ -92,21 +92,18 @@ def run(request_path):
         convert.convert(r,job,'build')
         outputs=[job/'output'/(key+'-native'+ext) for ext in ('.zipmod','.png')]
         if not all(p.is_file() and p.stat().st_size>8 for p in outputs):raise ValueError('没有生成完整的人物卡与 zipmod')
+        from native_bake.pipeline import bake
+        outputs,native_evidence=bake(r,job,cfg,status)
         target=Path(request['target'])
-        runtime=job/'output/PMX2KK.SourceHeadBridge.dll'
-        runtime_dir=target.parent/'PMX2KK-Runtime'/sha256(runtime)[:12]
-        runtime_dir.mkdir(parents=True,exist_ok=True)
-        # Runtime binaries are versioned and do not overwrite another release.
-        runtime_target=runtime_dir/'PMX2KK.SourceHeadBridge.dll'
-        if not runtime_target.exists():shutil.copy2(runtime,runtime_target)
-        (runtime_dir/'安装说明.txt').write_text('将本目录的 PMX2KK.SourceHeadBridge.dll 复制到 KK/BepInEx/plugins。游戏中只保留一份该插件。\n本目录仅供手动安装；导出器不会修改游戏目录。\n',encoding='utf-8-sig')
         status('publishing','正在写入人物卡与 zipmod',job=str(job),progress=.98)
         destinations=publish_pair(outputs,target)
         delivery=dict(addon_version=VERSION,engine_version='0.3.18',source='current Blender scene',pmx_reads=0,
                       snapshot_sha256=digest,outputs=[dict(path=str(p),sha256=sha256(p)) for p in destinations],
-                      runtime_plugin=str(runtime_target),job=str(job),warnings=automation['warnings'],game_verified=False)
+                      runtime_plugin=None,custom_runtime_required=False,native_bake=native_evidence,
+                      job=str(job),warnings=automation['warnings'],game_verified=True,
+                      verification_scope='native resource loading and geometry; manual pose acceptance still required')
         write_json(task/'delivery.json',delivery)
-        status('complete','已导出人物卡与 zipmod',job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=str(runtime_target),warnings=automation['warnings'])
+        status('complete','已导出原生人物卡与 zipmod（无需 PMX2KK DLL）',job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=None,warnings=automation['warnings'])
     except Exception as exc:
         status('error',str(exc),traceback=traceback.format_exc())
         raise

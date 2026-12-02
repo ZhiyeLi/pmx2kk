@@ -93,7 +93,13 @@ class KK_OT_setup_folder(bpy.types.Operator):
     runtime:bpy.props.BoolProperty(default=False)
     def execute(self,context):
         folder=Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment'))
-        if self.runtime:folder=folder/'KK-Runtime'
+        if self.runtime:
+            # Old status.json may still point at KK-Runtime, which has neither
+            # the new dependencies nor the correct no-custom-DLL instructions.
+            try:
+                from .setup.dependencies import public_delivery
+                folder=public_delivery(folder)
+            except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
         if not folder.is_dir():self.report({'ERROR'},'尚未生成该目录');return {'CANCELLED'}
         os.startfile(str(folder));return {'FINISHED'}
 
@@ -108,7 +114,7 @@ def draw(layout):
     if LAST:
         layout.label(text=LAST.get('message','')[:110])
         if LAST.get('runtime_folder'):
-            layout.operator(KK_OT_setup_folder.bl_idname,text='打开 KK 运行依赖（复制内容到 KK）',icon='FILE_FOLDER').runtime=True
+            layout.operator(KK_OT_setup_folder.bl_idname,text='打开 KK 公共依赖',icon='FILE_FOLDER').runtime=True
         if LAST.get('phase')=='error':layout.operator(KK_OT_setup_folder.bl_idname,text='打开环境日志',icon='FILE_FOLDER')
     if TASK:layout.operator(KK_OT_cancel_setup.bl_idname,icon='CANCEL')
 

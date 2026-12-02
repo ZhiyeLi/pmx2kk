@@ -15,7 +15,7 @@ def download(row,path):
     if path.is_file() and sha(path)==row['sha256']:return path
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(row['url'],headers={'User-Agent':'PMX2KK-Setup/0.4.10'}),timeout=30) as response:data=response.read()
+            with urllib.request.urlopen(urllib.request.Request(row['url'],headers={'User-Agent':'PMX2KK-Setup/0.5.1'}),timeout=30) as response:data=response.read()
             if hashlib.sha256(data).hexdigest()!=row['sha256']:raise ValueError('Download checksum mismatch: '+row['name'])
             temporary=path.with_suffix(path.suffix+'.partial');temporary.write_bytes(data);temporary.replace(path);return path
         except Exception:
@@ -109,7 +109,7 @@ def run(request_path):
         child_env=dict(os.environ,PMX2KK_SETUP_OUTPUT=str(measurements))
         for executable,label,marker in [('Koikatu.exe','生成原生基础卡','base-female.png'),('CharaStudio.exe','采集原生身体、头骨和嘴型','complete.txt')]:
             measure_player(shadow,workspace,measurements,executable,label,marker,child_env,status)
-        status('compiling','正在编译校准响应、生成本地材质模板和游戏运行库')
+        status('compiling','正在编译校准响应、生成本地材质模板和原生烘焙环境')
         powershell(HERE/'material_template.ps1','-Game',game,'-Sb3',sb3,'-Output',workspace/'material-template.unity3d')
         # Remove previous numerical caches before compiling newly measured samples.
         for relative in ['body-baseline/response.npz','body-baseline/response.json','body-response/trs-response.npz']:
@@ -117,12 +117,11 @@ def run(request_path):
             if path.exists():path.unlink()
         from finalize import finalize
         config=finalize(shadow,workspace,sb3)
-        runtime=workspace/'PMX2KK.SourceHeadBridge.dll'
-        powershell(HERE.parent/'engine/runtime/build.ps1','-Game',shadow,'-Output',runtime)
-        delivery=workspace/'KK-Runtime';shutil.copytree(dep,delivery,dirs_exist_ok=True)
-        shutil.copy2(runtime,delivery/'BepInEx/plugins/PMX2KK.SourceHeadBridge.dll')
+        from dependencies import python_dependencies,public_delivery
+        python_dependencies(workspace)
+        delivery=public_delivery(workspace,dep)
         # The diagnostic plugin stays only in the private shadow, never in delivery.
-        status('complete','转换环境已生成；游戏运行依赖已放入 KK-Runtime',config=config,runtime_folder=str(delivery))
+        status('complete','转换环境已生成；公共依赖已放入 KK-Dependencies-0.5.1，新卡无需 PMX2KK DLL',config=config,runtime_folder=str(delivery))
     except Exception as exc:
         status('error',str(exc),traceback=traceback.format_exc());raise
     finally:

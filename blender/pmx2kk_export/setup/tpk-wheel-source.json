@@ -1,0 +1,10 @@
+{
+  "name": "tpk_ar",
+  "version": "0.2.4",
+  "file": "tpk_ar-0.2.4-py3-none-any.whl",
+  "url": "https://files.pythonhosted.org/packages/fa/02/654a73cbd323970b5c1551881968dbadec1d697984fff5fdd33b66764dfc/tpk_ar-0.2.4.tar.gz",
+  "sha256": "4058a0acc1ab2ce959b3b99cc410f293ef25c37bd0788232723f5fb7a20e57e7",
+  "source_sha256": "d64897e5a0bcddd58e8a7d4dd922f372da984a0f98bc3b460ec869aab906ee78",
+  "source_file": "tpk_ar-0.2.4.tar.gz",
+  "build": "Pure Python package copied from pinned PyPI sdist; no code changes"
+}

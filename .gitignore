@@ -30,3 +30,4 @@ blender/reports/
 
 # Downloaded, checksum-verified third-party release inputs (shipped in release ZIPs)
 blender/pmx2kk_export/setup/packages/
+blender/pmx2kk_export/setup/wheels/
