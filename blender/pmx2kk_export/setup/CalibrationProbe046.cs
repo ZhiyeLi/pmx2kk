@@ -3,10 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using BepInEx;
 using UnityEngine;
 [BepInPlugin("local.pmx2kk.environment", "PMX2KK environment capture", "0.4.10")]
-[BepInProcess("Koikatu.exe")][BepInProcess("CharaStudio.exe")]
+[BepInProcess("Koikatu.exe")][BepInProcess("KoikatsuSunshine.exe")][BepInProcess("CharaStudio.exe")]
 public class CalibrationProbe046:BaseUnityPlugin {
  string root; bool started; DateTime deadline;
  void Awake(){root=Environment.GetEnvironmentVariable("PMX2KK_SETUP_OUTPUT");deadline=DateTime.UtcNow.AddMinutes(5);if(String.IsNullOrEmpty(root)){enabled=false;return;}Directory.CreateDirectory(root);Application.runInBackground=true;QualitySettings.vSyncCount=0;Application.targetFrameRate=60;}
@@ -32,10 +33,12 @@ public class CalibrationProbe046:BaseUnityPlugin {
   owned.LoadAnime(0,0,0,0);owned.ChangeBlink(false);owned.ChangeEyesOpen(1);owned.ChangeMouthOpen(0);cc.ChangeLookEyesPtn(0);cc.ChangeLookNeckPtn(0);
   var bodyController=cc.GetComponent<KKABMX.Core.BoneController>();if(bodyController==null)throw new Exception("ABMX not loaded");bodyController.NeedsBaselineUpdate=true;
   yield return Frames(60);
-  foreach(var physics in cc.GetComponentsInChildren<DynamicBone>(true))physics.enabled=false;
+  FreezePhysics(cc);
   var baseline=Path.Combine(root,"body-baseline");var dense=Path.Combine(root,"body-response");var face=Path.Combine(root,"face-rig");var mouth=Path.Combine(root,"mouth");
   foreach(var dir in new[]{baseline,dense,face,mouth})Directory.CreateDirectory(dir);
   DumpBody034(cc,baseline,"base");DumpBody034(cc,dense,"base");DumpRig(cc,Path.Combine(face,"base.rig"));DumpNativeMouth034(cc,mouth);
+  yield return Frames(30);DumpBody034(cc,baseline,"repeat");
+  File.WriteAllText(Path.Combine(root,"physics-policy.json"),"{\"policy\":\"native-rest-before-each-sample\",\"dynamicBone\":"+cc.GetComponentsInChildren<DynamicBone>(true).Length+",\"dynamicBoneVer01\":"+cc.GetComponentsInChildren<DynamicBone_Ver01>(true).Length+",\"dynamicBoneVer02\":"+cc.GetComponentsInChildren<DynamicBone_Ver02>(true).Length+"}");
   File.WriteAllText(Path.Combine(dense,"sample-levels.json"),"[0,0.25,0.75,1]");
   for(int i=0;i<cc.fileBody.shapeValueBody.Length;i++){
    var levels=new[]{0f,.25f,.75f,1f};
@@ -43,6 +46,18 @@ public class CalibrationProbe046:BaseUnityPlugin {
    cc.SetShapeBodyValue(i,.5f);bodyController.NeedsBaselineUpdate=true;yield return Frames(15);
   }
   DumpBody034(cc,baseline,"restored");File.WriteAllText(Path.Combine(root,"complete.txt"),"native measurements complete");Progress("Native measurements complete");Application.Quit();
+ }
+ void FreezePhysics(ChaControl cc){
+  // Ver02 drives native breast/body physics and is not a DynamicBone subclass.
+  // Read native rest/reference transforms after the current slider has settled;
+  // merely disabling once would retain the first sample's rest transform.
+  foreach(var p in cc.GetComponentsInChildren<MonoBehaviour>(true)){
+   if(!(p is DynamicBone)&&!(p is DynamicBone_Ver01)&&!(p is DynamicBone_Ver02))continue;
+   p.enabled=false;
+   var reset=p.GetType().GetMethod("InitTransforms",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+   if(reset==null)throw new Exception("Missing native physics rest method: "+p.GetType().FullName);
+   reset.Invoke(p,null);
+  }
  }
  [Serializable] public class Bone { public string name,parent; public Vector3 position,localPosition,localScale; public Quaternion localRotation; public Matrix4x4 matrix; }
  [Serializable] public class State { public Bone[] bones; public float[] body,face; public string card; }
@@ -76,6 +91,7 @@ public class CalibrationProbe046:BaseUnityPlugin {
   for(int i=0;i<result.Length;i++){var w=weights[i];var v=authored[i];result[i]=matrix[w.boneIndex0].MultiplyPoint3x4(v)*w.weight0+matrix[w.boneIndex1].MultiplyPoint3x4(v)*w.weight1+matrix[w.boneIndex2].MultiplyPoint3x4(v)*w.weight2+matrix[w.boneIndex3].MultiplyPoint3x4(v)*w.weight3;}return result;
  }
  void DumpBody034(ChaControl cc,string dir,string label){
+  FreezePhysics(cc);
   var candidates=cc.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(x=>x.name=="o_body_a").ToArray();if(candidates.Length!=1)throw new Exception("Expected unique native body mesh");var r=candidates[0];Vector3[] authored;var points=BodyPoints(cc,r,out authored);var mesh=r.sharedMesh;
   DumpBodyState(cc,Path.Combine(dir,label+".json"));
   using(var w=new BinaryWriter(File.Create(Path.Combine(dir,label+".body")))){

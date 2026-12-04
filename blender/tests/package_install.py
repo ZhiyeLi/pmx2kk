@@ -7,7 +7,7 @@ from pathlib import Path
 import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
-package = ROOT/'output/PMX2KK-Blender-0.5.1.zip'
+package = ROOT/'output/PMX2KK-Blender-0.5.2.zip'
 manifest = json.loads((ROOT/'output/source-manifest.json').read_text(encoding='utf8'))
 with zipfile.ZipFile(package) as archive:
     assert archive.testzip() is None
@@ -21,7 +21,7 @@ sys.path = [p for p in sys.path if p and Path(p).resolve() != ROOT]
 bpy.ops.preferences.addon_install(filepath=str(package), overwrite=True)
 bpy.ops.preferences.addon_enable(module='pmx2kk_export')
 import pmx2kk_export as addon
-assert tuple(addon.bl_info['version']) == (0,5,1)
+assert tuple(addon.bl_info['version']) == (0,5,2)
 installed = Path(addon.__file__).parent
 assert installed.resolve() != (ROOT/'pmx2kk_export').resolve(), 'Test loaded source instead of installed ZIP'
 for name, sha in manifest.items():
@@ -44,9 +44,13 @@ addon.setup_ui.LAST=dict(phase='complete',runtime_folder=str(old))
 opened=[];original_startfile=os.startfile
 try:
     os.startfile=lambda path:opened.append(Path(path))
-    assert bpy.ops.pmx2kk_scene.open_setup_folder(runtime=True)=={'FINISHED'}
+    for game,exe in [('KK','Koikatu.exe'),('KKS','KoikatsuSunshine.exe')]:
+        fake=environment/('detection-only-'+game);fake.mkdir();(fake/exe).touch()
+        addon.preferences(bpy.context).game=str(fake)
+        assert bpy.ops.pmx2kk_scene.open_setup_folder(runtime=True)=={'FINISHED'}
 finally:os.startfile=original_startfile
-assert opened==[environment/'KK-Dependencies-0.5.1']
+assert opened==[environment/'KK-Dependencies-0.5.2',environment/'KKS-Dependencies-0.5.2']
+assert any(opened[1].rglob('KKSABMX.dll')) and not any(opened[1].rglob('KKABMX.dll'))
 names=[p.name.lower() for p in opened[0].rglob('*.dll')]
 assert not any('pmx2kk' in name for name in names)
 for dependency in ('modboneimplantor','uncensorselector','overlaymods'):

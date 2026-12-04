@@ -62,7 +62,7 @@ def load_profile(recipe):
     modifiers = validate_profile(profile)
     validate_shell_profile(profile)
     plugins = Path(recipe['game']) / 'BepInEx/plugins'
-    if not any(plugins.rglob('KKABMX.dll')):
+    if not any(plugins.rglob('KKABMX.dll')) and not any(plugins.rglob('KKSABMX.dll')):
         raise ValueError('This card requires KKABMX; no installed KKABMX.dll found')
     return dict(profile=profile, modifiers=modifiers, path=str(path), sha256=fingerprint(path))
 

@@ -44,9 +44,9 @@ def png_size(data):
         if kind==b'IEND':return pos
     raise ValueError('Invalid PNG')
 
-def read_card(path):
+def read_card(path, expected_marker='【KoiKatuChara】'):
     data=Path(path).read_bytes();end=png_size(data);reader=Reader(data[end:])
-    if reader.number()!=100 or reader.string()!='【KoiKatuChara】':raise ValueError('仅支持原版 KK 人物卡')
+    if reader.number()!=100 or reader.string()!=expected_marker:raise ValueError('人物卡格式与预期不一致：'+expected_marker)
     version=reader.string();face=reader.blob();header=unpack(reader.blob());size=reader.number('<q');payload=reader.read(size)
     if reader.s.read():raise ValueError('不支持带未知尾部数据的基础卡')
     blocks={}

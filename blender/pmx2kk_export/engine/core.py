@@ -64,8 +64,10 @@ def validate_recipe(r,building=False):
             else:from preflight import validate_report
             result=validate_report(read_json(report_path),r)
             if result['errors']:raise ValueError('自动预检未通过：'+json.dumps(result['errors'],ensure_ascii=False))
-        required=['abdata/chara/oo_base.unity3d','abdata/chara/bo_head_00.unity3d',
-                  'abdata/chara/bo_hair_f_08.unity3d','abdata/chara/co_top_10.unity3d','abdata/list/characustom/00.unity3d']
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'setup'))
+        from game_profile import required_files
+        required=required_files(Path(r['game']))
         for p in required:
             if not (Path(r['game'])/p).is_file():raise ValueError('缺少原版 KK 资源：'+p)
         for p in ['SB3Utility.dll','plugins/UnityPlugin.dll','plugins/SB3UtilityFBX.dll']:

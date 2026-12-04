@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,1),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,2),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -73,7 +73,7 @@ def enable_mmd(context):
 
 class KKPreferences(bpy.types.AddonPreferences):
     bl_idname=PACKAGE
-    game:StringProperty(name='原版 KK 目录',subtype='DIR_PATH')
+    game:StringProperty(name='KK / KKS 目录',subtype='DIR_PATH')
     sb3:StringProperty(name='SB3Utility 目录',subtype='DIR_PATH')
     shader_template:StringProperty(name='材质模板',subtype='FILE_PATH')
     base_card:StringProperty(name='基础女性卡',subtype='FILE_PATH')
@@ -81,7 +81,7 @@ class KKPreferences(bpy.types.AddonPreferences):
     show_paths:BoolProperty(name='展开环境路径',default=False)
     def draw(self,context):
         l=self.layout
-        l.label(text='Windows · Blender 4.5 LTS · 原版 KK')
+        l.label(text='Windows · Blender 4.5 LTS · KK / KKS')
         setup_ui.draw(l)
         l.operator('pmx2kk_scene.load_environment',text='高级：载入已有环境',icon='FILE_FOLDER')
         errors=dependency_errors(configuration(context))

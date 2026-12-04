@@ -24,6 +24,10 @@ def finalize(game,workspace,sb3):
     # Camera markers and face/tongue animation are not the body response domain.
     error=max(float(abs(np.array(x['matrix'])-by_name[x['name']]['matrix']).max()) for x in state['bones'] if x['name'] in relevant_names)
     if error>.002:raise ValueError('Native calibration failed to return to neutral pose: '+str(error))
+    repeat=read_json(baseline/'repeat.json')
+    repeated={x['name']:x for x in repeat['bones']}
+    stability=max(float(abs(np.array(x['matrix'])-repeated[x['name']]['matrix']).max()) for x in state['bones'] if x['name'] in relevant_names)
+    if stability>.00001:raise ValueError('原生身体在静止采样间发生漂移：'+str(stability))
     neutral=model.mesh(np.full(model.count,.5))
     assert np.isfinite(neutral).all()
     head_names,*_=read_rig(root/'face-rig/base.rig')
@@ -35,12 +39,23 @@ def finalize(game,workspace,sb3):
     # Native-source-head mode needs body samples, neutral head rig and mouth channels;
     # the legacy native-face fitting datasets are not inputs to the Blender exporter.
     artifacts=[baseline/'response.npz',baseline/'response.json',dense/'trs-response.npz',root/'face-rig/base.rig',root/'mouth/native-mouth.bin',bind]
-    dependencies=['abdata/chara/oo_base.unity3d','abdata/chara/bo_head_00.unity3d','Koikatu_Data/Managed/Assembly-CSharp.dll','CharaStudio_Data/Managed/Assembly-CSharp.dll']
-    env=dict(schema=1,scope='target KK SOURCE-head export; generated on this installation',game=str(game),body_baseline=str(baseline),body_response=str(dense),face_rig=str(root/'face-rig'),native_mouth=str(root/'mouth/native-mouth.bin'),bind=str(bind),dependencies=[dict(path=p,sha256=fingerprint(game/p)) for p in dependencies],calibration_artifacts=[dict(path=str(p),sha256=fingerprint(p)) for p in artifacts])
+    from environment_store import identity
+    dependencies=identity(game)['files']
+    installation=workspace/'installation.json'
+    if installation.exists() and read_json(installation)['files']!=dependencies:
+        raise ValueError('KK 文件在校准期间发生变化，请重新配置环境')
+    env=dict(schema=1,scope='target KK SOURCE-head export; generated on this installation',game=str(game),body_baseline=str(baseline),body_response=str(dense),face_rig=str(root/'face-rig'),native_mouth=str(root/'mouth/native-mouth.bin'),bind=str(bind),dependencies=dependencies,calibration_artifacts=[dict(path=str(p),sha256=fingerprint(p)) for p in artifacts])
     write_json(root/'environment.json',env)
+    from game_profile import detect
+    if detect(game)['kind']=='KKS':
+        from kk_card import normalize
+        import shutil
+        native=root/'base-female-kks.png'
+        shutil.copy2(root/'base-female.png',native)
+        write_json(root/'card-format.json',normalize(native,root/'base-female.png'))
     config=dict(game=str(game),sb3=str(Path(sb3).resolve()),shader_template=str(workspace/'material-template.unity3d'),base_card=str(root/'base-female.png'),fit_environment=str(root/'environment.json'))
     write_json(workspace/'environment.json',config)
-    write_json(workspace/'verification.json',dict(neutral_restore_error=error,body_parameters=model.count,body_bones=len(model.names),head_bones=len(head_names),source='fresh local game measurements'))
+    write_json(workspace/'verification.json',dict(neutral_restore_error=error,neutral_repeat_error=stability,body_parameters=model.count,body_bones=len(model.names),head_bones=len(head_names),physics_policy=read_json(root/'physics-policy.json'),source='fresh local game measurements'))
     return config
 
 if __name__=='__main__':

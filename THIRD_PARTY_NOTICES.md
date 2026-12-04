@@ -10,6 +10,13 @@ Blender, mmd_tools, SB3Utility and Koikatsu are separately obtained. The setup
 wizard downloads the pinned SB3Utility archive from its author's release;
 SB3Utility binaries and game assets are not redistributed by this project.
 
+Version 0.5.2 adds the official KKS variants of the same public dependency
+projects. Exact binary hashes are in `setup/dependencies-kks.lock.json`; the
+tagged corresponding sources are shared with the KK variants. KKS setup
+downloads SB3UGS 26.3.1 from the author's `enimaroah-cubic/Sb3UGS` release;
+KK keeps the separately pinned 21.0.3 tool. Both dependencies packages clearly
+identify their target game and must not be mixed.
+
 Version 0.4.6 additionally redistributes unmodified official releases of
 BepInEx (MIT), BepisPlugins (LGPL-3.0), IllusionModdingAPI / KKAPI (LGPL-3.0),
 ABMX (LGPL-3.0), BepInEx.ConfigurationManager (LGPL-3.0),

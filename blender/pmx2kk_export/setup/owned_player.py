@@ -42,9 +42,9 @@ def recover_player(workspace):
     workspace=Path(workspace).resolve();record_path=workspace/'owned-player.json'
     if not record_path.is_file():return
     record=read_json(record_path)
-    allowed={(workspace/'calibration-game'/name).resolve() for name in ('Koikatu.exe','CharaStudio.exe')}
+    allowed={(workspace/'calibration-game'/name).resolve() for name in ('Koikatu.exe','KoikatsuSunshine.exe','CharaStudio.exe')}
     executable=Path(record['executable']).resolve()
-    if executable not in allowed or executable.parent!=workspace/'calibration-game':raise ValueError('后台进程记录不属于本插件的校准目录')
+    if executable not in allowed or executable.parent!=(workspace/'calibration-game').resolve():raise ValueError('后台进程记录不属于本插件的校准目录')
     kernel=kernel_api();handle=kernel.OpenProcess(0x101001,False,int(record['pid']))
     if not handle:
         if ctypes.get_last_error()!=87:raise ctypes.WinError(ctypes.get_last_error())

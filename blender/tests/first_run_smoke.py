@@ -16,7 +16,7 @@ bpy.ops.preferences.addon_enable(module='pmx2kk_export')
 import pmx2kk_export as addon
 ROOT=Path(addon.__file__).resolve().parent
 assert ROOT != (Path(__file__).resolve().parents[1]/'pmx2kk_export').resolve()
-assert tuple(addon.bl_info['version'])==(0,5,1)
+assert tuple(addon.bl_info['version'])==(0,5,2)
 if config.get('environment'):
  # Export-only regression may reuse a separately verified local calibration.
  # Omit this option for the full empty-environment setup acceptance test.
@@ -91,6 +91,17 @@ with zipfile.ZipFile(target) as archive:
     entry=next(x for x in archive.namelist() if x.endswith('/hair-back-empty.csv'))
     rows=list(csv.DictReader(io.StringIO(archive.read(entry).decode().split('\n',3)[3])))
     assert len(rows)==1 and rows[0]['MainData']==''
+    entry=next(x for x in archive.namelist() if x.endswith('/hair.csv'))
+    rows=list(csv.DictReader(io.StringIO(archive.read(entry).decode().split('\n',3)[3])))
+    assert len(rows)==1 and rows[0]['MainData']==''
+    assert any(x.endswith('/hair_accessory.unity3d') for x in archive.namelist())
+for index,data in enumerate(unpack(card['blocks']['Coordinate'])):
+    coordinate=Reader(data);coordinate.blob();accessories=unpack(coordinate.blob())
+    slot=accessories['parts'][0]
+    assert slot['type']==122 and slot['parentKey']=='a_n_headtop'
+    assert slot['addMove'][:2]==[2,3]
+    ref=next(x for x in refs if x['Property']=='outfit%d.accessory0.id'%index)
+    assert ref['CategoryNo']==122 and ref['Slot']==slot['id']
 
 bpy.ops.preferences.addon_disable(module='pmx2kk_export')
 print('SCENE_EXPORT_SMOKE_PASSED',str(task),flush=True)

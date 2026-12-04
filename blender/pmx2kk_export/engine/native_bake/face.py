@@ -9,9 +9,18 @@ def write(base,source_mod):
  B=Path(base)
  spec=json.loads((B/'assets/assets.json').read_text());item=next(x for x in spec['items'] if x['kind']=='face');key=spec['key']
  with zipfile.ZipFile(source_mod) as z:env=UnityPy.load(z.read('abdata/chara/pmx2kk/'+key+'/face.unity3d'))
- transforms={o.read().m_GameObject.read().m_Name:o.path_id for o in env.objects if o.type.name=='Transform'}
- renderer=next(o for o in env.objects if o.type.name=='SkinnedMeshRenderer' and o.read().m_GameObject.read().m_Name=='cf_O_face')
- rt=renderer.read_typetree();mesh=renderer.read().m_Mesh;mt=mesh.read_typetree();m=mp.read(item['file']);v=m['vertices'];nv=len(v)
+ # KKS bundles contain several stock heads with identical transform names.
+ # Resolve only the exported prefab, not the first renderer in the whole CAB.
+ go=next(o for o in env.objects if o.type.name=='GameObject' and o.read().m_Name=='p_'+key+'_face')
+ root=next(p.component.deref() for p in go.read().m_Component if p.component.deref().type.name=='Transform')
+ transforms={};renderers=[]
+ def visit(t):
+  d=t.read();g=d.m_GameObject.read();transforms[g.m_Name]=t.path_id
+  renderers.extend(p.component.deref() for p in g.m_Component if p.component.deref().type.name=='SkinnedMeshRenderer')
+  for child in d.m_Children:visit(child.deref())
+ visit(root)
+ renderer=next(o for o in renderers if o.read().m_GameObject.read().m_Name=='cf_O_face')
+ rt=renderer.read_typetree();mesh=renderer.read().m_Mesh;mt=mesh.read_typetree();m=mp.read(item['file']);v=m['vertices'];nv=len(v);modern='m_Skin' not in mt
  rt['m_Bones']=[{'m_FileID':0,'m_PathID':transforms[name]} for name in item['bones']]
  mt['m_BindPose']=[{f'e{r}{c}':float(a[r,c]) for r in range(4) for c in range(4)} for a in m['binds']]
  mt['m_BoneNameHashes']=[zlib.crc32(n.encode()) for n in item['bones']]
@@ -37,11 +46,14 @@ def write(base,source_mod):
  mt['m_SubMeshes']=submeshes;mt['m_IndexBuffer']=b''.join(index_buffer)
  old_channels={c['name']:c for c in mt['m_Shapes']['channels']};vertices=[];shapes=[];channels=[];weights=[]
  for i,(name,weight,delta) in enumerate(m['shapes']):
-  channel=dict(old_channels[name]);channel.update(frameIndex=i,frameCount=1);channels.append(channel);weights.append(float(weight))
+  channel=dict(old_channels.get(name,dict(name=name,nameHash=zlib.crc32(name.encode()))) if modern else old_channels[name]);channel.update(frameIndex=i,frameCount=1);channels.append(channel);weights.append(float(weight))
   start=len(vertices)
   for vi in np.flatnonzero(np.sum(delta*delta,axis=1)>1e-18):vertices.append(dict(index=int(vi),vertex=xyz(delta[vi]),normal=xyz([0,0,0]),tangent=xyz([0,0,0])))
   shapes.append(dict(firstVertex=start,vertexCount=len(vertices)-start,hasNormals=False,hasTangents=False))
  mt['m_Shapes'].update(vertices=vertices,shapes=shapes,channels=channels,fullWeights=weights)
+ if modern:
+  from .modern_mesh import geometry
+  mt.pop('m_Skin',None);geometry(mt,rt,m,item['bones'])
  mesh.deref().save_typetree(mt);renderer.save_typetree(rt)
  for i,material in enumerate(renderer.read().m_Materials):
   for name,slot in material.read().m_SavedProperties.m_TexEnvs:

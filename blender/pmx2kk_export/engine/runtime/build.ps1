@@ -1,8 +1,9 @@
 ﻿param([Parameter(Mandatory=$true)][string]$Game,[Parameter(Mandatory=$true)][string]$Output)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot '../../setup/game_profile.ps1')
 $managed=Join-Path $Game 'CharaStudio_Data/Managed'
 $args=@('/nologo','/noconfig','/target:library','/nostdlib','/optimize+',('/out:'+$Output))
-foreach($ref in @('mscorlib.dll','System.dll','System.Core.dll','UnityEngine.dll','Assembly-CSharp.dll','Assembly-CSharp-firstpass.dll')){$args+=('/reference:'+(Join-Path $managed $ref))}
+$args+=@(Get-GameReferences $managed)
 foreach($ref in @('BepInEx.dll','0Harmony.dll')){$args+=('/reference:'+(Join-Path $Game ('BepInEx/core/'+$ref)))}
 $args+=('/reference:'+(Join-Path $Game 'BepInEx/plugins/LitJSON.dll'))
 

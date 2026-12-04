@@ -10,7 +10,7 @@ using UnityEngine;
 [BepInProcess("CharaStudio.exe")]
 public class AssetCapture51:BaseUnityPlugin {
  string Root;bool started;ChaControl cc;Studio.OCIChar owned;Request req;
- [Serializable] public class Request {public string card;public bool reference,verify;}
+ [Serializable] public class Request {public string card;public bool reference,verify,regression,editing;}
  void Awake(){Root=Environment.GetEnvironmentVariable("PMX2KK_BAKE_ROOT");if(String.IsNullOrEmpty(Root)){enabled=false;return;}Application.runInBackground=true;QualitySettings.vSyncCount=0;Application.targetFrameRate=60;}
  void Update(){if(started)return;var s=FindObjectOfType<Studio.Studio>();var info=FindObjectOfType<Studio.Info>();if(s==null||s.cameraCtrl==null||info==null||!info.isLoadList)return;started=true;StartCoroutine(Guard(Run()));}
  IEnumerator Guard(IEnumerator source){while(true){object value;try{if(!source.MoveNext())break;value=source.Current;}catch(Exception e){File.WriteAllText(Path.Combine(Root,"error.txt"),e.ToString());Application.Quit();yield break;}yield return value;}File.WriteAllText(Path.Combine(Root,"complete.txt"),"Captured and checked");Application.Quit();}
@@ -25,7 +25,58 @@ public class AssetCapture51:BaseUnityPlugin {
  for(int i=0;i<120;i++)yield return null;yield return new WaitForEndOfFrame();
  string dir=Path.Combine(Root,"capture");Directory.CreateDirectory(dir);
  DumpColliders53(dir);DumpScene(dir);
- if(req.verify)Validate(dir);
+ if(req.verify){View(dir,"front",false,0);View(dir,"face",true,0);View(dir,"side",false,90);Validate(dir);}
+ if(req.regression){owned.ChangeEyesOpen(0);owned.ChangeMouthOpen(1);for(int i=0;i<12;i++)yield return null;yield return new WaitForEndOfFrame();View(dir,"expression",true,30);owned.ChangeEyesOpen(1);owned.ChangeMouthOpen(0);}
+ if(req.editing){var test=CheckEditing(dir);while(test.MoveNext())yield return test.Current;}
+ }
+ IEnumerator CheckEditing(string dir){
+ var hair=cc.objAccessory[0];if(hair==null||hair.GetComponent<ChaAccessoryComponent>()==null)throw new Exception("Hair accessory slot missing");
+ if(!hair.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh.name.StartsWith("PM51_hair")))throw new Exception("Accessory has no hair mesh");
+ if(cc.objHair.Any(g=>g!=null&&g.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh.name.StartsWith("PM51_hair"))))throw new Exception("Duplicate native hair");
+ cc.SetAccessoryState(0,false);yield return null;yield return new WaitForEndOfFrame();
+ if(hair.activeInHierarchy)throw new Exception("Accessory hide control failed");
+ cc.SetAccessoryState(0,true);yield return null;yield return new WaitForEndOfFrame();
+ if(!hair.activeInHierarchy)throw new Exception("Accessory show control failed");
+ var move=cc.objAcsMove[0,0].transform;var initialMove=move.localPosition;
+ if(!cc.SetAccessoryPos(0,0,1f,false,1)||(move.localPosition-initialMove).sqrMagnitude<1e-10f)throw new Exception("Accessory position control failed");
+ cc.SetAccessoryPos(0,0,0f,false,1);
+ var head=cc.GetComponentsInChildren<Transform>(true).Single(t=>t.name=="cf_j_head");var rot=head.localRotation;var beforeHead=head.worldToLocalMatrix;
+ var hr=hair.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r=>r.sharedMesh.name.StartsWith("PM51_hair"));var temp=new Mesh();hr.BakeMesh(temp);var before=temp.vertices.Select(v=>hr.transform.TransformPoint(v)).ToArray();
+ head.localRotation=rot*Quaternion.Euler(15,25,0);var delta=head.localToWorldMatrix*beforeHead;hr.BakeMesh(temp);var after=temp.vertices.Select(v=>hr.transform.TransformPoint(v)).ToArray();float followError=0;
+ for(int i=0;i<before.Length;i++)followError=Mathf.Max(followError,(after[i]-delta.MultiplyPoint3x4(before[i])).magnitude);
+ head.localRotation=rot;Destroy(temp);if(followError>.0001f)throw new Exception("Hair does not follow head: "+followError);
+ if(!hair.GetComponentsInChildren<DynamicBone>(true).Any(d=>d.enabled&&d.m_Root!=null))throw new Exception("Hair physics missing");
+ var materials=cc.rendFace.materials;foreach(var m in materials)if(!m.name.ToLowerInvariant().Contains("face"))throw new Exception("Face material hidden by ME filter: "+m.name);
+ var controller=cc.GetComponents<MonoBehaviour>().FirstOrDefault(c=>c.GetType().Name=="MaterialEditorCharaController");
+ if(controller==null)throw new Exception("ME is not installed in editing test environment");
+ var set=controller.GetType().GetMethods().Single(m=>m.Name=="SetMaterialTexture"&&m.GetParameters().Length==6);
+ var type=Enum.Parse(set.GetParameters()[1].ParameterType,"Character");
+ var marker=new Texture2D(2,2,TextureFormat.RGBA32,false);marker.SetPixels(new[]{Color.magenta,Color.magenta,Color.magenta,Color.magenta});marker.Apply();var bytes=marker.EncodeToPNG();Destroy(marker);
+ foreach(var m in materials)set.Invoke(controller,new object[]{0,type,m,"MainTex",bytes,cc.gameObject});
+ for(int i=0;i<30;i++)yield return null;
+ foreach(var m in cc.rendFace.materials)if(m.GetTexture("_MainTex")==null||m.GetTexture("_MainTex").width!=2)throw new Exception("ME replacement was not applied");
+ View(dir,"me-replaced",true,0);
+ string saved=Path.Combine(Root,"me-saved.png");if(!cc.chaFile.SaveCharaFile(saved,0,false))throw new Exception("ME card save failed");
+ owned=Studio.AddObjectFemale.Add(saved);yield return new WaitForSecondsRealtime(8);cc=owned.charInfo;
+ foreach(var m in cc.rendFace.materials)if(m.GetTexture("_MainTex")==null||m.GetTexture("_MainTex").width!=2)throw new Exception("ME texture did not survive card reload: "+m.name);
+ View(dir,"me-reloaded",true,0);
+ File.WriteAllText(Path.Combine(dir,"editing.json"),"{\"hair_slot\":0,\"accessory_component\":true,\"no_duplicate_hair\":true,\"hide_show\":true,\"position_control\":true,\"head_follow_error_m\":"+F(followError)+",\"physics_enabled\":true,\"face_filter\":true,\"texture_replace\":true,\"texture_save_reload\":true}");
+ }
+ void View(string dir,string name,bool face,float yaw){
+ var renderers=cc.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.sharedMesh!=null&&r.sharedMesh.name.StartsWith("PM51_")).ToArray();
+ if(renderers.Length==0)renderers=cc.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r=>r.enabled&&r.gameObject.activeInHierarchy&&r.sharedMesh!=null).ToArray();
+ var selected=face?renderers.Where(r=>r.sharedMesh.name.StartsWith("PM51_face")).ToArray():renderers;
+ if(selected.Length==0)selected=renderers;
+ if(selected.Length==0)throw new Exception("No generated renderers for visual check");
+ // Skinned renderer bounds can encompass the entire rig, including for a face.
+ // Fit the camera to actual posed geometry so a collapsed mesh cannot hide in a
+ // tiny thumbnail of an oversized bounding box.
+ var bounds=new Bounds();bool first=true;var baked=new Mesh();
+ foreach(var r in selected){r.BakeMesh(baked);foreach(var v in baked.vertices){var p=r.transform.TransformPoint(v);if(first){bounds=new Bounds(p,Vector3.zero);first=false;}else bounds.Encapsulate(p);}baked.Clear();}Destroy(baked);
+ var go=new GameObject("PMX2KK owned preview");var cam=go.AddComponent<Camera>();cam.orthographic=true;cam.cullingMask=renderers.Aggregate(0,(mask,r)=>mask|(1<<r.gameObject.layer));cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=new Color(.37f,.39f,.42f);cam.nearClipPlane=.01f;cam.farClipPlane=30;
+ go.transform.position=bounds.center+cc.transform.rotation*Quaternion.Euler(0,yaw,0)*Vector3.forward*4;go.transform.LookAt(bounds.center);cam.orthographicSize=Mathf.Max(bounds.size.y*.6f,bounds.size.x*.6f);if(face)cam.orthographicSize=bounds.size.y*.6f;
+ var rt=RenderTexture.GetTemporary(600,800,24);var old=RenderTexture.active;cam.targetTexture=rt;var hidden=FindObjectsOfType<Renderer>().Where(r=>r.enabled&&r.GetComponentInParent<ChaControl>()!=cc).ToArray();foreach(var r in hidden)r.enabled=false;
+ try{cam.Render();RenderTexture.active=rt;var tex=new Texture2D(600,800,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,600,800),0,0);tex.Apply();File.WriteAllBytes(Path.Combine(dir,name+".png"),tex.EncodeToPNG());Destroy(tex);}finally{foreach(var r in hidden)if(r!=null)r.enabled=true;cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);Destroy(go);}
  }
  static string F(float f){return f.ToString("R",System.Globalization.CultureInfo.InvariantCulture);}
  static string S(string s){var writer=new LitJson.JsonWriter();writer.Validate=false;writer.Write(s);return writer.ToString();}
@@ -74,6 +125,9 @@ public class AssetCapture51:BaseUnityPlugin {
  var rs=cc.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r=>r.sharedMesh!=null&&r.sharedMesh.name.StartsWith("PM51_")).ToArray();
  foreach(string kind in new[]{"face","body","hair","outfit"})if(!rs.Any(r=>r.sharedMesh.name.StartsWith("PM51_"+kind)))throw new Exception("Baked resource missing: "+kind);
  foreach(var r in rs){var m=r.sharedMesh;foreach(var w in m.boneWeights){int[] ids={w.boneIndex0,w.boneIndex1,w.boneIndex2,w.boneIndex3};float[] weights={w.weight0,w.weight1,w.weight2,w.weight3};for(int i=0;i<4;i++)if(weights[i]>0&&(ids[i]<0||ids[i]>=r.bones.Length||r.bones[ids[i]]==null))throw new Exception("Unresolved skin binding: "+r.name);}}
+ var materials=rs.SelectMany(r=>r.sharedMaterials).Distinct().ToArray();
+ File.WriteAllText(Path.Combine(dir,"materials.json"),"["+String.Join(",",materials.Select(m=>"{\"material\":"+S(m==null?"":m.name)+",\"shader\":"+S(m==null||m.shader==null?"":m.shader.name)+",\"supported\":"+(m!=null&&m.shader!=null&&m.shader.isSupported?"true":"false")+"}").ToArray())+"]");
+ if(materials.Any(m=>m==null||m.shader==null||!m.shader.isSupported||m.shader.name=="Hidden/InternalErrorShader"))throw new Exception("Missing or unsupported generated material shader");
  File.WriteAllText(Path.Combine(dir,"validation.json"),"{\"runtime_absent\":true,\"all_resources_loaded\":true,\"weighted_bones_valid\":true}");
  }
 }

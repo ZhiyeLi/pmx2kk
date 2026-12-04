@@ -13,7 +13,7 @@ def fetch(url,path,digest):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--sources',type=Path,required=True)
     argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else None;args=parser.parse_args(argv)
-    for row in json.loads((SETUP/'dependencies.lock.json').read_text()):
+    for row in json.loads((SETUP/'dependencies.lock.json').read_text())+json.loads((SETUP/'dependencies-kks.lock.json').read_text()):
         if row['id']!='sb3':fetch(row['url'],SETUP/'packages'/row['name'],row['sha256'])
     fetch('https://www.7-zip.org/a/7zr.exe',SETUP/'packages/7zr.exe','256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282')
     for row in json.loads((SETUP/'source-packages.json').read_text()):fetch(row['url'],args.sources/row['file'],row['sha256'])

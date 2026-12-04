@@ -4,7 +4,7 @@ No actor names, vertex IDs, or per-character offsets are baked into this algorit
 The snapshots are calibration inputs, not a runtime dependency of the result.
 """
 import json,struct,io,hashlib,zipfile,sys,shutil
-from pathlib import Path
+from pathlib import Path,PureWindowsPath
 import numpy as np
 def prepare(base,source_mod,reference,standard):
  B=Path(base)
@@ -23,8 +23,13 @@ def prepare(base,source_mod,reference,standard):
   return data,nv,ns,nb,nsh
  out=B/'assets';out.mkdir(exist_ok=True);package=out/'package';package.mkdir(exist_ok=True)
  with zipfile.ZipFile(source_mod) as z:
-  for name in z.namelist():
-   dst=(package/name).resolve();assert dst.is_relative_to(package.resolve())
+  for entry in z.infolist():
+   name=entry.filename;relative=PureWindowsPath(name)
+   if relative.drive or relative.root or '..' in relative.parts or any(':' in p for p in relative.parts) or (entry.external_attr>>16)&0o170000==0o120000:
+    raise ValueError('Invalid resource archive path: '+name)
+   # This is a newly-created private directory with no archive-created links.
+   # Keep the short alias in the I/O path; resolve() expands its long target.
+   dst=package.joinpath(*relative.parts)
    if not name.endswith('/'):dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(z.read(name))
  bundle=next((package/'abdata/chara/pmx2kk').iterdir());key=bundle.name
  import UnityPy

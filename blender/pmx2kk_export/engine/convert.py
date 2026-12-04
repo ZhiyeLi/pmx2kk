@@ -10,7 +10,10 @@ from core import *
 HERE=Path(__file__).resolve().parent
 
 def prepare(r,job):
-    files=[Path(r['game'])/('abdata/chara/'+n+'.unity3d') for n in ['oo_base','bo_head_00','bo_hair_f_08','co_top_10']]
+    sys.path.insert(0,str(HERE.parent/'setup'))
+    from game_profile import detect
+    profile=detect(r['game'])
+    files=[Path(r['game'])/('abdata/chara/'+n+'.unity3d') for n in ['oo_base','bo_head_00',profile['hair_bundle'],profile['outfit_bundle']]]
     files.append(Path(r['game'])/'abdata/list/characustom/00.unity3d')
     stamp=str([(str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in files])+TEMPLATE_VERSION
     key=hashlib.sha256(stamp.encode()).hexdigest()[:16]

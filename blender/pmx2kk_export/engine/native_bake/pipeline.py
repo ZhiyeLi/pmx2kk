@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 from pathlib import Path
 
 from common import write_json, sha256, launch_owned_process, stop_process, release_process_job
@@ -27,10 +28,10 @@ def powershell(script, log_path, *args):
     command([executable, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, *args], log_path)
 
 
-def capture(workspace, label, card, mod, runtime=None, verify=False):
+def capture(workspace, label, card, mod, runtime=None, verify=False, regression=False, editing=False):
     from owned_player import record_player, recover_player, single_instance_error, event
     workspace = Path(workspace)
-    game = workspace / 'calibration-game'
+    game = (workspace / 'calibration-game').resolve()
     output = workspace / label
     output.mkdir(exist_ok=False)
     recover_player(workspace)
@@ -41,7 +42,7 @@ def capture(workspace, label, card, mod, runtime=None, verify=False):
         shutil.copy2(runtime, bridge)
     elif bridge.exists():
         bridge.unlink()
-    write_json(output / 'request.json', dict(card=str(output / 'Character.png'), reference=bool(runtime), verify=verify))
+    write_json(output / 'request.json', dict(card=str(output / 'Character.png'), reference=bool(runtime), verify=verify, regression=regression, editing=editing))
     result = dict(card_sha256=sha256(card), mod_sha256=sha256(mod), reference=bool(runtime))
     env = dict(os.environ, PMX2KK_BAKE_ROOT=str(output))
     for key in ('PMX2KK_SETUP_OUTPUT', 'PMX2KK_AUDIT_ROOT'):
@@ -65,6 +66,12 @@ def capture(workspace, label, card, mod, runtime=None, verify=False):
                     break
                 if process.poll() is not None:
                     raise RuntimeError('KK 烘焙进程提前退出，日志：' + str(output / 'unity.log'))
+                native_log=output/'unity.log'
+                if native_log.is_file():
+                    with native_log.open('rb') as incoming:
+                        incoming.seek(max(0,native_log.stat().st_size-65536));tail=incoming.read()
+                    if b'Crash!!!' in tail or b'**** Crash!' in tail or b'[Position out of bounds!]' in tail:
+                        raise RuntimeError('游戏读取资源时发生原生错误，本次后台进程已停止。日志：'+str(native_log))
                 if single_instance_error(process.pid):
                     raise RuntimeError('KK 报告 Player is already running。本次后台进程已回收；请关闭占用的 KK/Studio 后重试。')
                 if time.monotonic() > end:
@@ -77,6 +84,8 @@ def capture(workspace, label, card, mod, runtime=None, verify=False):
         finally:
             stop_process(process)
             release_process_job(process)
+            game_log=game/'BepInEx/LogOutput.log'
+            if game_log.is_file():shutil.copy2(game_log,output/'bepinex.log')
             result.update(pid=process.pid, exit_confirmed=process.poll() is not None)
             write_json(output / 'result.json', result)
             event(workspace, 'exit_confirmed', pid=process.pid, returncode=process.returncode)
@@ -90,17 +99,32 @@ def bake(recipe, job, config, status):
     sys.path.insert(0, str(SETUP))
     from dependencies import game_dependencies, python_dependencies, implant_template
     from process_guard import SetupGate
-    workspace = Path(job) / 'native-bake'
-    workspace.mkdir(exist_ok=False)
+    report_workspace = Path(job) / 'native-bake'
+    report_workspace.mkdir(exist_ok=False)
+    workspace = report_workspace
     status('baking', '正在准备原生资源烘焙环境', job=str(job), progress=.82)
+    # Native Python extensions stay loaded until this worker exits. Keep their
+    # files in the diagnostic workspace, outside the temporary game cleanup.
     python_dependencies(workspace)
-    dependencies = game_dependencies(workspace)
+    from game_profile import detect
     gate = SetupGate()
+    # Unity 2019 Addressables still uses Windows MAX_PATH in deeply nested jobs.
+    # Launch from a short owned copy, while retaining reports in the export job.
+    short_root=Path(tempfile.mkdtemp(prefix='pmx2kk-bake-'))
     try:
+        # Shorten the whole working path, not just the Unity executable. The
+        # unpacked CSV/texture paths can otherwise exceed MAX_PATH as well.
+        workspace=short_root/'bake'
+        powershell(SETUP/'player_alias.ps1',report_workspace/'create-alias.log',
+                   '-Game',report_workspace,'-Alias',workspace)
+        # Extraction has the same legacy Windows path limit as Unity/SB3.
+        # The user's export directory may be deeply nested or use long names.
+        dependencies = game_dependencies(short_root,detect(config['game'])['kind'])
         gate.acquire(lambda message: status('waiting', message, job=str(job), progress=.82))
+        extra=['-ShortWorkspace',short_root] if short_root else []
         powershell(HERE / 'prepare_game.ps1', workspace / 'prepare-game.log',
-                   '-Game', config['game'], '-Workspace', workspace, '-Dependencies', dependencies)
-        game = workspace / 'calibration-game'
+                   '-Game', config['game'], '-Workspace', workspace, '-Dependencies', dependencies,*extra)
+        game = (workspace / 'calibration-game').resolve()
         powershell(HERE / 'build_capture.ps1', workspace / 'compile-capture.log', '-Game', game,
                    '-Output', game / 'BepInEx/plugins/PMX2KK.AssetCapture.dll')
         key = recipe['identity']['key']
@@ -123,17 +147,23 @@ def bake(recipe, job, config, status):
         from .package import package
         status('baking', '正在烘焙动态接缝、表情和碰撞配置', job=str(job), progress=.93)
         prepare(workspace, original_mod, reference, standard)
-        powershell(HERE / 'build_assets.ps1', workspace / 'build-assets.log', '-Workspace', workspace,
-                   '-Game', game, '-Sb3', config['sb3'], '-ImplantTemplate', implant_template())
+        if detect(config['game'])['kind']=='KKS':
+            from .modern_assets import write as write_modern_assets
+            write_modern_assets(workspace,game,implant_template())
+        else:
+            powershell(HERE / 'build_assets.ps1', workspace / 'build-assets.log', '-Workspace', workspace,
+                       '-Game', game, '-Sb3', config['sb3'], '-ImplantTemplate', implant_template())
         write_face(workspace, original_mod)
         fit(workspace, standard, reference)
+        from .editing import write as expose_editing
+        expose_editing(workspace, game, standard)
         outputs = package(workspace)
         status('baking', '正在无自有 DLL 的环境中校验输出（4/4）', job=str(job), progress=.96)
         verified = capture(workspace, 'verified', outputs[1], outputs[0], verify=True)
         from .validation import validate
         evidence = validate(workspace, reference, standard, verified)
         write_json(workspace / 'validation.json', evidence)
-        return outputs, evidence
+        return [report_workspace/p.relative_to(workspace) for p in outputs], evidence
     finally:
         gate.close()
         # No private helper is left active for users opening the diagnostic copy.
@@ -142,3 +172,27 @@ def bake(recipe, job, config, status):
             path = plugins / name
             if path.exists():
                 path.rename(path.with_suffix('.dll.bake-only'))
+        if short_root:
+            # Remove the game link before scanning diagnostic JSON, so traversal
+            # cannot follow its read-only links into the original game assets.
+            alias=workspace/'calibration-game'
+            if alias.exists() and alias.resolve()==short_root/'calibration-game':os.rmdir(alias)
+            # Keep diagnostic paths usable after the short alias is removed.
+            if workspace!=report_workspace and workspace.exists():
+                def durable(value):
+                    if isinstance(value,str) and value.startswith(str(workspace)):
+                        return str(report_workspace)+value[len(str(workspace)):]
+                    if isinstance(value,list):return [durable(v) for v in value]
+                    if isinstance(value,dict):return {k:durable(v) for k,v in value.items()}
+                    return value
+                for path in workspace.rglob('*.json'):
+                    if 'calibration-game' in path.relative_to(workspace).parts:continue
+                    try:
+                        old=json.loads(path.read_text(encoding='utf-8-sig'));new=durable(old)
+                        if old!=new:write_json(path,new)
+                    except (ValueError,UnicodeError):pass
+            # Only this mkdtemp directory and its owned alias can be removed.
+            # Python 3.11 rmtree removes directory junctions without traversing them.
+            if workspace!=report_workspace and workspace.exists() and workspace.resolve()==report_workspace.resolve():os.rmdir(workspace)
+            if short_root.parent==Path(tempfile.gettempdir()).resolve() and short_root.name.startswith('pmx2kk-bake-'):
+                shutil.rmtree(short_root)

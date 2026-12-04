@@ -73,6 +73,13 @@ def validate(workspace, reference, standard, verified):
     chain_count = sum(len(item['chains']) for item in spec['items'])
     if len(generated) != chain_count:
         raise ValueError('原生物理链数量变化：%s / %s' % (len(generated), chain_count))
+    if (workspace/'assets/editing.json').exists():
+        hair_rows=[r for r in actual[1]['meshes'] if r['enabled'] and r['name'].startswith('PM51_hair')]
+        if len(hair_rows)!=1 or 'ca_slot00' not in hair_rows[0]['path']:
+            raise ValueError('Hair must be loaded exactly once in accessory slot 1')
+        face_rows=[r for r in actual[1]['meshes'] if r['enabled'] and r['name'].startswith('PM51_face')]
+        if not face_rows or any('face' not in n.lower() for r in face_rows for n in r['materials']):
+            raise ValueError('Face materials are not visible in the Material Editor face filter')
     with zipfile.ZipFile(workspace / 'output/Character.zipmod') as z:
         if any(n.lower().endswith('.dll') for n in z.namelist()):
             raise ValueError('Unexpected DLL in native asset package')

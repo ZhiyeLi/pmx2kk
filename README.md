@@ -2,37 +2,41 @@
 
 📺 **[实机教程视频（哔哩哔哩）](https://www.bilibili.com/video/BV1ho1YzGEg9)**
 
-**Blender 插件 0.5.1 · 新卡无需 PMX2KK 自有 DLL · Windows / Blender 4.5 LTS / 原版 Koikatsu**
+**Blender 插件 0.5.2 · 新卡无需 PMX2KK 自有 DLL · Windows / Blender 4.5 LTS / KK 或 KKS**
 
 将 PMX 导入 Blender，编辑当前角色后，直接导出配套的 `.zipmod` 与 `.png` 人物卡。无需先把修改后的场景导出回 PMX。新版保留源头模，适配 KK 身体与表情，并提供近似的衣发、饰品物理。
 
-首次使用只需自行安装 Blender、MMD Tools 和原版 KK；在插件中选择 KK 目录，自动生成本机转换环境。额外开放依赖随包提供，SB3Utility 从上游 GitHub 自动下载并校验。首次需要联网，**不需要开发者的私有校准数据或手工制作环境 JSON**。见[从空环境安装](docs/SETUP-v0.5.1.md)。
+首次使用只需自行安装 Blender、MMD Tools 和 KK 或 KKS；在插件中选择游戏目录，自动生成本机转换环境。额外开放依赖随包提供，SB3Utility 从上游 GitHub 自动下载并校验。首次需要联网，**不需要开发者的私有校准数据或手工制作环境 JSON**。见[从空环境安装](docs/SETUP-v0.5.2.md)。
 
 ## 下载与升级
 
-- [v0.5.1 Release](https://github.com/ZhiyeLi/pmx2kk/releases/tag/v0.5.1)
-- [PMX2KK-Blender-0.5.1.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.1/PMX2KK-Blender-0.5.1.zip)：在 Blender 中安装的通用插件。
-- [PMX2KK-KK-Dependencies-0.5.1.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.1/PMX2KK-KK-Dependencies-0.5.1.zip)：标准社区插件，仅适用于原版 KK，不包含自有游戏运行库。
-- [PMX2KK-Dependency-Sources-0.5.1.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.1/PMX2KK-Dependency-Sources-0.5.1.zip)：第三方对应源码及许可，普通用户无需安装。
+**兼容方向：KK 环境导出的角色卡及资源可以用于 KK 和 KKS；KKS 环境导出的角色卡及资源只用于 KKS，不能直接放回 KK。** 需要同时支持两代时，请选择 KK 作为转换环境。
+
+- [v0.5.2 Release](https://github.com/ZhiyeLi/pmx2kk/releases/tag/v0.5.2)
+- [PMX2KK-Blender-0.5.2.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.2/PMX2KK-Blender-0.5.2.zip)：在 Blender 中安装的通用插件，自动识别 KK / KKS。
+- [PMX2KK-KK-Dependencies-0.5.2.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.2/PMX2KK-KK-Dependencies-0.5.2.zip)：KK 标准社区依赖。
+- [PMX2KK-KKS-Dependencies-0.5.2.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.2/PMX2KK-KKS-Dependencies-0.5.2.zip)：KKS 标准社区依赖；两个依赖包不能混装。
+- [PMX2KK-Dependency-Sources-0.5.2.zip](https://github.com/ZhiyeLi/pmx2kk/releases/download/v0.5.2/PMX2KK-Dependency-Sources-0.5.2.zip)：第三方对应源码及许可，普通用户无需安装。
 - `SHA256SUMS.txt`：下载文件校验值。GitHub 自动生成的 Source code ZIP 是源码，不能作为 Blender 插件安装。
 
-0.5.1 新卡无需 `PMX2KK.SourceHeadBridge.dll`，仍需 ABMX、UncensorSelector、ModBoneImplantor 等公共插件。旧卡需要重新导出才能使用新路线；插件不会删除旧卡仍依赖的 DLL。已有正常的 0.4.10 本机转换环境可继续使用。
+0.5.2 延续无需 `PMX2KK.SourceHeadBridge.dll` 的路线，仍需对应游戏版本的 ABMX、UncensorSelector、ModBoneImplantor 等公共插件。已有同名公共插件时补全缺失项，不要盲目降级。升级后重新运行“首次配置”以获取本次校准兼容修正；插件不会删除旧卡仍依赖的 DLL。
 
 ## 使用流程
 
 1. 安装并启用插件；首次导入 PMX 另需 MMD Tools。
-2. 点击“首次配置”，选择自己的 KK 目录，等待自动准备完成。
+2. 点击“首次配置”，选择自己的 KK 或 KKS 目录，等待自动准备完成。
 3. 在 3D 视图右侧 **KK** 面板导入 PMX，或选择已经导入的角色骨架。
 4. 编辑网格、权重、UV、贴图和形态键后，点击 **导出 KK 人物**。
-5. 将 `.zipmod` 放入 `KK/mods`，配套 `.png` 放入 `KK/UserData/chara/female`，补全缺少的标准社区插件。
+5. 将 `.zipmod` 放入目标游戏的 `mods`，配套 `.png` 放入 `UserData/chara/female`，补全缺少的对应游戏社区插件。
+6. 头发位于**饰品第 1 槽**，可显隐和调整变换。安装 Material Editor 后，可在 **Material Editor (Face)** 中编辑 `PMX2KK_face_*` 材质的 `MainTex` 并保存人物卡。
 
-详细操作与支持限制见 [发布说明](docs/RELEASE-v0.5.1.md)、[安装与升级](docs/SETUP-v0.5.1.md)、[验证记录](docs/VALIDATION-v0.5.1.md)、[Blender 使用说明](blender/README.txt)。
+详细操作与支持限制见 [0.5.2 发布说明](docs/RELEASE-v0.5.2.md)、[安装与升级](docs/SETUP-v0.5.2.md)、[Blender 使用说明](blender/README.txt)。
 
 ## 本次修复
 
 导出时从当前模型生成拟合参考，在隔离游戏中自动测量补偿骨架、身体碰撞体、衣发物理链与接缝，再写入原生资源和标准卡数据。最终用不加载自有运行库的游戏检查模型、全部表情方向、接缝和碰撞参数。制作阶段内部使用的 DLL 不进入玩家交付包。
 
-本版仅支持原版 KK 女性角色，不支持 KKS。校验覆盖单角色的加载与几何一致性，不代表已覆盖所有整合包及动作。运行时改肤色后的实时重着色、旧 DLL 附加碰撞迭代未迁移；接缝和颜色使用本次导出的烘焙结果。
+0.5.2 支持 KK / KKS 女性角色，也识别两者的 Gpack 安装目录。KK 导出可在 KK / KKS 使用；KKS 导出仅供 KKS 使用。校验覆盖单角色的加载与几何一致性，不代表已覆盖所有整合包插件组合及动作。运行时改肤色后的实时重着色、旧 DLL 附加碰撞迭代未迁移；接缝和颜色使用本次导出的烘焙结果。
 
 物理采用 KK DynamicBone 近似，不能等价复现 PMX 六轴关节或布料自碰撞。大幅姿势下仍可能发生衣料拉扯、穿插和局部发束被碰撞顶起。本版没有自动减面，也不承诺任意角色无需人工检查。
 
@@ -40,7 +44,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `blender/pmx2kk_export/` | 0.5.1 场景导出前端 |
+| `blender/pmx2kk_export/` | 0.5.2 场景导出前端 |
 | `blender/pmx2kk_export/engine/` | 生成内部拟合参考的转换内核 |
 | `blender/pmx2kk_export/engine/native_bake/` | 每次导出的原生资源、接缝和碰撞烘焙 |
 | `blender/pmx2kk_export/engine/runtime/` | 制作阶段内部拟合运行库，不安装到玩家游戏 |

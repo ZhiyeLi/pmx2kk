@@ -23,7 +23,9 @@ def is_alive(record):
     finally:k.CloseHandle(h)
 
 def start_and_wait_for(executable):
+    global folder
     assert bpy.ops.pmx2kk_scene.setup_environment(directory=game)=={'FINISHED'}
+    folder=addon.setup_ui.TASK[1]
     end=time.monotonic()+400
     while addon.setup_ui.TASK:
         addon.setup_ui.poll()
@@ -54,6 +56,7 @@ if mode=='interrupt':
     while True:time.sleep(1)  # The external driver tests abrupt owner death.
 elif mode=='complete':
     assert bpy.ops.pmx2kk_scene.setup_environment(directory=game)=={'FINISHED'}
+    folder=addon.setup_ui.TASK[1]
     end=time.monotonic()+1500
     while addon.setup_ui.TASK:
         addon.setup_ui.poll()

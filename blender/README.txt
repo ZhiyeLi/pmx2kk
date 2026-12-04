@@ -1,10 +1,10 @@
-PMX2KK Scene Export 0.5.1
-Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
+PMX2KK Scene Export 0.5.2
+Blender 4.5 LTS / Windows / KK / KKS
 
 安装
 在 Blender：编辑 → 偏好设置 → 插件 → 从磁盘安装，选择 output 中的 ZIP 并启用。
 首次导入 PMX 需要安装并启用 MMD Tools。已经有角色的 .blend 可以直接选择骨架导出。
-点击“首次配置：选择 KK 并自动准备环境”，选择自己的 KK 根目录，等待完成。
+点击“首次配置：选择 KK / KKS 并自动准备环境”，选择自己的 KK 或 KKS 根目录，等待完成。
 依赖随包提供；SB3Utility 固定版本从上游 GitHub 自动下载并校验。首次配置需要联网。
 基础女性卡、材质模板、校准数据从自己的游戏自动生成，不需要开发机环境 JSON。
 详细步骤和失败日志位置见 SETUP.md。
@@ -16,19 +16,20 @@ Blender 4.5 LTS / Windows / 原版 Koikatsu（Unity 5.6.2）
    同一目录得到同名 .zipmod 与 .png；同名文件已经存在时，请选择新名称。
 导出期间可以继续编辑。导出使用点击时的快照，进度、取消与日志在 KK 面板中。
 
-安装到 KK
+安装到所选游戏
 zipmod 放入 KK/mods，PNG 放入 KK/UserData/chara/female。
 新卡不再需要 PMX2KK.SourceHeadBridge.dll。玩家端只安装 PNG + zipmod，
 同时需要 Sideloader / ExtendedSave、KKAPI、ABMX、UncensorSelector、ModBoneImplantor、OverlayMods 等公共插件。
-首次配置会提供 KK-Dependencies-0.5.1；已有对应组件时不要重复安装或盲目覆盖。
+首次配置会提供对应的 KK-Dependencies-0.5.2 或 KKS-Dependencies-0.5.2；已有对应组件时不要重复安装或盲目覆盖。
 旧卡仍可能依赖旧 DLL；插件不会删除玩家原有 DLL。新卡使用独立命名，旧内核不会接管它。
 导出器会在自己的私有 KK 副本中顺序启动 Studio，测量当前角色的骨架、身体、衣发物理，
 将完整身体、表情接缝和物理链烘焙到 zipmod，把碰撞校准写入标准 ABMX 卡数据。
 每个进程退出确认后才启动下一步；完成、失败、取消都会回收自己的后台进程。
 最终用无自有运行库的环境自动检验骨骼绑定、形态键方向和接缝后，再交付两个文件。
-因此导出比 0.4.10 多几个本地采集阶段，首次配置仍只需选择 KK；无需额外手工操作。
+因此导出比 0.4.10 多几个本地采集阶段，首次配置仍只需选择 KK 或 KKS；无需额外手工操作。
 旧版生成的完整转换环境可继续使用；如修改了 KK 本体资源，再运行首次配置。
-只支持原版 KK 女性角色，暂不支持 KKS。整个衣装仍占用一个上衣槽。
+支持 KK / KKS 女性角色。PNG 始终是一代卡格式；zipmod 资源针对所选游戏生成，KKS 资源不向 KK 降级。整个衣装仍占用一个上衣槽。
+KK 环境导出的卡和配套资源可供 KK / KKS 使用；KKS 环境导出的卡和资源供 KKS 使用。
 
 本版的行为边界
 碰撞使用按源模型校准的原生胶囊体和 DynamicBone，不是旧 DLL 的附加迭代求解器。
@@ -81,3 +82,9 @@ reports 中保存本轮验收证据。离线构建成功不代表所有角色都
 请重新导出，并同时使用同一次生成的 PNG 与 zipmod。只升级 Blender 插件不会改写旧卡。
 新产物不需要自有游戏 DLL；旧卡仍可能依赖旧 DLL，保留旧卡时请保留其运行环境。
 详见 CHANGELOG.txt 与 docs/CORE-BOUNDARY.txt。
+头发与面部贴图编辑（0.5.2 追加）
+导出的整组头发默认位于饰品第 1 槽，可显隐、移动、旋转、缩放；保留源模型的物理链。
+没有自动按发束拆分，分类为头饰的部件仍按其原导出分类处理。
+在游戏的 Material Editor (Face) 中选择 PMX2KK_face_ 开头的材质，编辑 MainTex。
+头模保留源 PMX 的 UV；请先导出该材质贴图再编辑，不要直接套用默认 KK 脸部 UV 的贴图。
+ME 是可选的游戏端编辑工具，新卡正常显示仍不需要 PMX2KK DLL。

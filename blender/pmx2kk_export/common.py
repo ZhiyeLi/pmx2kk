@@ -5,7 +5,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = '0.5.1'
+VERSION = '0.5.2'
 ROOT = Path(__file__).resolve().parent
 ROLES = [('AUTO', '自动', ''), ('BODY', '身体 / 衣装', ''), ('HAIR', '头发', ''),
          ('HEAD_ACCESSORY', '头饰', ''), ('FACE', '脸部皮肤', ''), ('IRIS', '虹膜', ''),
@@ -46,10 +46,10 @@ def dependency_errors(config):
         ('sb3', 'SB3Utility 目录', 'plugins/UnityPlugin.dll'),
     ]:
         if not config.get(key) or not (Path(config[key]) / relative).is_file():
-            errors.append(label + '无效，请点击“首次配置”选择 KK 并自动准备环境')
+            errors.append(label + '无效，请点击“首次配置”选择 KK / KKS 并自动准备环境')
     for key, label in [('shader_template', '材质模板'), ('base_card', '基础女性卡'), ('fit_environment', 'KK 环境校准')]:
         if not config.get(key) or not Path(config[key]).is_file():
-            errors.append(label + '不存在，请点击“首次配置”选择 KK 并自动准备环境')
+            errors.append(label + '不存在，请点击“首次配置”选择 KK / KKS 并自动准备环境')
     return errors
 
 

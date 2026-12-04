@@ -1,0 +1,101 @@
+[
+  {
+    "id": "sb3",
+    "repository": "enimaroah-cubic/Sb3UGS",
+    "tag": "26.3.1",
+    "name": "SB3UGS_v26.3.1.7z",
+    "url": "https://github.com/enimaroah-cubic/Sb3UGS/releases/download/26.3.1/SB3UGS_v26.3.1.7z",
+    "sha256": "858e2bf5146c51f0e8f110ba36b8132ea979d455b0f4d2e2039b10002d6ea9d3",
+    "size": 6436067
+  },
+  {
+    "id": "bepinex",
+    "repository": "BepInEx/BepInEx",
+    "tag": "v5.4.23.6",
+    "name": "BepInEx_win_x64_5.4.23.6.zip",
+    "url": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
+    "sha256": "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755",
+    "size": 642076
+  },
+  {
+    "id": "bepis",
+    "repository": "IllusionMods/BepisPlugins",
+    "tag": "r21.1.4.1",
+    "name": "KKS_BepisPlugins_r21.1.4.1.zip",
+    "url": "https://github.com/IllusionMods/BepisPlugins/releases/download/r21.1.4.1/KKS_BepisPlugins_r21.1.4.1.zip",
+    "sha256": "7c417121b3f68f143acc44c30195c53b57b6c5488afa6e113a5dd8f1e9d4f7f5",
+    "size": 448711
+  },
+  {
+    "id": "api",
+    "repository": "IllusionMods/IllusionModdingAPI",
+    "tag": "v1.48.1",
+    "name": "KKS_ModdingAPI_v1.48.1.zip",
+    "url": "https://github.com/IllusionMods/IllusionModdingAPI/releases/download/v1.48.1/KKS_ModdingAPI_v1.48.1.zip",
+    "sha256": "a1fb479f99b611932b9d0525c195b893eb0ca7a3a788cf47eb38626fd822fd8b",
+    "size": 321198
+  },
+  {
+    "id": "abmx",
+    "repository": "ManlyMarco/ABMX",
+    "tag": "v5.2.3",
+    "name": "KKSABMX_v5.2.3.zip",
+    "url": "https://github.com/ManlyMarco/ABMX/releases/download/v5.2.3/KKSABMX_v5.2.3.zip",
+    "sha256": "dcf3f02ff1069a1455338eab645b4ebaed2210a1fbdd81404d61da28e58ff060",
+    "size": 75113
+  },
+  {
+    "id": "redirector",
+    "repository": "bbepis/XUnity.AutoTranslator",
+    "tag": "v5.6.3.1",
+    "name": "XUnity.ResourceRedirector-BepInEx-2.1.0.zip",
+    "url": "https://github.com/bbepis/XUnity.AutoTranslator/releases/download/v5.6.3.1/XUnity.ResourceRedirector-BepInEx-2.1.0.zip",
+    "sha256": "7ddd135ac9e28882d0522cbc2628fcd62f4ead332b2734c2ae103834df37a726",
+    "size": 98672
+  },
+  {
+    "id": "configmanager",
+    "repository": "BepInEx/BepInEx.ConfigurationManager",
+    "tag": "v19.1",
+    "name": "BepInEx.ConfigurationManager_BepInEx5_v19.1.zip",
+    "url": "https://github.com/BepInEx/BepInEx.ConfigurationManager/releases/download/v19.1/BepInEx.ConfigurationManager_BepInEx5_v19.1.zip",
+    "sha256": "dc10b1e7435dd3e0d32658b3f0f4230ddd71750164963b1095deca3bc3a98275",
+    "size": 75086
+  },
+  {
+    "id": "litjson",
+    "repository": "LitJSON/litjson",
+    "tag": "0.19.0",
+    "name": "LitJson.0.19.0.nupkg",
+    "url": "https://github.com/LitJSON/litjson/releases/download/0.19.0/LitJson.0.19.0.nupkg",
+    "sha256": "36d4d13f28985013d42a30ff93efabd8e5d94cf036c61221c4f67c26c390c5f6",
+    "size": 352418
+  },
+  {
+    "id": "modbone",
+    "repository": "IllusionMods/ModBoneImplantor",
+    "tag": "v1.1.2",
+    "name": "KKS_ModBoneImplantor_v1.1.2.0.zip",
+    "url": "https://github.com/IllusionMods/ModBoneImplantor/releases/download/v1.1.2/KKS_ModBoneImplantor_v1.1.2.0.zip",
+    "sha256": "6af839374152de6e4311feaa0e04bdd80f6a91d192ba761308f569c8aa5d6d71",
+    "size": 11333
+  },
+  {
+    "id": "uncensor",
+    "repository": "IllusionMods/KK_Plugins",
+    "tag": "v258",
+    "name": "KKS_UncensorSelector.v3.12.2.zip",
+    "url": "https://github.com/IllusionMods/KK_Plugins/releases/download/v258/KKS_UncensorSelector.v3.12.2.zip",
+    "sha256": "36a526fa079d7afaf75f650b815c48b6438fbe18c93e9c52992d4877190d31b5",
+    "size": 1020224
+  },
+  {
+    "id": "overlay",
+    "repository": "ManlyMarco/Illusion-Overlay-Mods",
+    "tag": "v6.3",
+    "name": "KKS_OverlayMods_6.3.0.0.zip",
+    "url": "https://github.com/ManlyMarco/Illusion-Overlay-Mods/releases/download/v6.3/KKS_OverlayMods_6.3.0.0.zip",
+    "sha256": "c155229a76a36ac9e50fd0b995365e43174f5e10d69097aec0105aae0ac7e7f4",
+    "size": 302945
+  }
+]

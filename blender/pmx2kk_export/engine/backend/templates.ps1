@@ -6,6 +6,9 @@ $r=Get-Content -LiteralPath $Recipe -Encoding UTF8 -Raw | ConvertFrom-Json
 New-Item -ItemType Directory -Path $Cache -Force | Out-Null
 # All parsers work on local copies. SB3 can create a .swap next to a bundle.
 $specs=@(@('hair','bo_hair_f_08','p_cf_hair_f_23'),@('body','oo_base','p_cf_body_bone'),@('head','bo_head_00','p_cf_head_00'),@('outfit','co_top_10','p_o_top_suspend_t08'),@('outfit_low','co_top_10','p_o_top_suspend_t08_low'))
+if(Test-Path -LiteralPath (Join-Path $r.game 'KoikatsuSunshine.exe')){
+ $specs[0][1]='bo_hair_f_00';$specs[3][1]='co_top_01';$specs[4][1]='co_top_01'
+}
 foreach($spec in $specs) {
  $out=Join-Path $Cache $spec[0];New-Item -ItemType Directory -Path $out -Force | Out-Null
  $bundle=Join-Path $out 'original.unity3d'

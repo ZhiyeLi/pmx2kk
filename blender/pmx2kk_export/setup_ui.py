@@ -11,6 +11,15 @@ LAST={}
 GATE=None
 
 
+def environment_root():
+    return Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment',create=True))
+
+
+def save_status(folder):
+    LAST['workspace']=str(folder)
+    write_json(environment_root()/'status.json',LAST)
+
+
 def release_gate():
     global GATE
     if GATE:GATE.close();GATE=None
@@ -23,6 +32,7 @@ def cancel():
             process,folder,log=TASK;stop_process(process);release_process_job(process);recover_player(folder);log.close();TASK=None
             LAST=dict(phase='cancelled',message='环境准备已取消，本次后台进程已退出，可重试')
             write_json(folder/'status.json',LAST)
+            save_status(folder)
     finally:release_gate()
 
 def poll():
@@ -43,12 +53,13 @@ def poll():
             finally:
                 release_process_job(process);log.close();TASK=None;release_gate()
     except Exception as exc:LAST=dict(phase='error',message=str(exc))
+    save_status(folder)
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:area.tag_redraw()
     return 1.0 if TASK else None
 
 class KK_OT_setup(bpy.types.Operator):
-    bl_idname='pmx2kk_scene.setup_environment';bl_label='首次配置：选择 KK 并自动准备环境'
+    bl_idname='pmx2kk_scene.setup_environment';bl_label='首次配置：选择 KK / KKS 并自动准备环境'
     directory:StringProperty(subtype='DIR_PATH')
     filter_folder:bpy.props.BoolProperty(default=True,options={'HIDDEN'})
     @classmethod
@@ -61,11 +72,14 @@ class KK_OT_setup(bpy.types.Operator):
         log=None
         try:
             game=Path(self.directory).resolve()
-            if not (game/'Koikatu.exe').is_file():raise ValueError('请选择含 Koikatu.exe 的原版 KK 根目录')
+            from .setup.game_profile import resolve_game
+            game=resolve_game(game)
             GATE=SetupGate('Local\\PMX2KK.EnvironmentSetupUI')
             if not GATE.try_acquire():raise ValueError('另一个 Blender 正在配置 KK 环境，请等待或取消该任务后重试')
-            folder=Path(bpy.utils.user_resource('CONFIG',path='pmx2kk-environment',create=True))
-            request=folder/'setup-request.json';write_json(request,dict(game=str(game),workspace=str(folder)))
+            from .setup.environment_store import select_workspace
+            root=environment_root()
+            folder=select_workspace(root,game)
+            request=folder/'setup-request.json';write_json(request,dict(game=str(game),workspace=str(folder),download_cache=str(root/'downloads')))
             for name in ['status.json']:
                 path=folder/name
                 if path.exists():path.unlink()
@@ -75,6 +89,7 @@ class KK_OT_setup(bpy.types.Operator):
             log=(folder/'setup.log').open('w',encoding='utf8')
             process=launch_owned_process([bpy.app.binary_path,'--background','--factory-startup','--python-exit-code','1','--python',str(ROOT/'setup/worker.py'),'--',str(request)],stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW)
             TASK=(process,folder,log);LAST=dict(phase='starting',message='开始准备本机环境；请保持 Blender 开启')
+            save_status(folder)
             bpy.app.timers.register(poll,first_interval=1.0)
             return {'FINISHED'}
         except Exception as exc:
@@ -98,8 +113,12 @@ class KK_OT_setup_folder(bpy.types.Operator):
             # the new dependencies nor the correct no-custom-DLL instructions.
             try:
                 from .setup.dependencies import public_delivery
-                folder=public_delivery(folder)
+                from . import configuration
+                from .setup.game_profile import detect
+                kind=detect(configuration(context)['game'])['kind']
+                folder=public_delivery(folder,kind=kind)
             except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
+        elif LAST.get('workspace'):folder=Path(LAST['workspace'])
         if not folder.is_dir():self.report({'ERROR'},'尚未生成该目录');return {'CANCELLED'}
         os.startfile(str(folder));return {'FINISHED'}
 

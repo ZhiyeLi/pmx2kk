@@ -2,6 +2,7 @@
 import hashlib
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,12 +22,12 @@ def _helpers():
     return module.download, module.extract, module.sha
 
 
-def game_dependencies(workspace):
+def game_dependencies(workspace, kind='KK'):
     download, extract, sha = _helpers()
     workspace = Path(workspace)
     destination = workspace / 'dependencies'
     destination.mkdir(parents=True, exist_ok=True)
-    for row in json.loads((HERE / 'dependencies.lock.json').read_text()):
+    for row in json.loads((HERE / ('dependencies-kks.lock.json' if kind=='KKS' else 'dependencies.lock.json')).read_text()):
         if row['id'] == 'sb3':
             continue
         path = HERE / 'packages' / row['name']
@@ -48,22 +49,30 @@ def game_dependencies(workspace):
 def python_dependencies(workspace):
     """Use shipped wheels without pip, admin rights or an external Python."""
     if sys.version_info[:2] != (3, 11) or sys.platform != 'win32':
-        raise ValueError('0.5.1 的资源烘焙支持 Windows x64 / Blender 4.5 的 Python 3.11')
+        raise ValueError('0.5.2 的资源烘焙支持 Windows x64 / Blender 4.5 的 Python 3.11')
     _, extract, sha = _helpers()
     lock = HERE / 'python-wheels.lock.json'
     fingerprint = hashlib.sha256(lock.read_bytes()).hexdigest()[:16]
-    destination = Path(workspace) / ('python-' + fingerprint)
+    # Blender's Windows manifest does not enable long paths for every native
+    # extension. This is a pinned library cache only, never game calibration.
+    # Keep it outside per-export cleanup: loaded .pyd files are locked on Windows.
+    destination = Path(tempfile.gettempdir()) / 'pmx2kk-libraries' / ('python-' + fingerprint)
     marker = destination / 'ready.json'
     rows = json.loads(lock.read_text())
     for row in rows:
         wheel = HERE / 'wheels' / row['file']
         if not wheel.is_file() or sha(wheel) != row['sha256']:
             raise ValueError('插件安装包缺少或损坏资源依赖：' + row['file'])
-    if not marker.exists():
-        destination.mkdir(parents=True, exist_ok=True)
-        for row in rows:
-            extract(HERE / 'wheels' / row['file'], destination)
-        marker.write_text(json.dumps(rows), encoding='utf8')
+    from process_guard import SetupGate
+    gate=SetupGate('Local\\PMX2KK.PythonLibraries.'+fingerprint)
+    try:
+        gate.acquire(lambda message:None)
+        if not marker.exists():
+            destination.mkdir(parents=True, exist_ok=True)
+            for row in rows:
+                extract(HERE / 'wheels' / row['file'], destination)
+            marker.write_text(json.dumps(rows), encoding='utf8')
+    finally:gate.close()
     sys.path.insert(0, str(destination))
     import UnityPy
     return destination
@@ -77,18 +86,18 @@ def implant_template():
     return path
 
 
-def public_delivery(workspace, prepared=None):
+def public_delivery(workspace, prepared=None, kind='KK'):
     """Build the current public-only handoff even when upgrading an old setup."""
     import shutil
     workspace = Path(workspace)
-    source = Path(prepared) if prepared else game_dependencies(workspace / 'public-dependency-cache051')
-    destination = workspace / 'KK-Dependencies-0.5.1'
+    source = Path(prepared) if prepared else game_dependencies(workspace / ('public-dependency-cache051-'+kind),kind)
+    destination = workspace / (kind+'-Dependencies-0.5.2')
     shutil.copytree(source, destination, dirs_exist_ok=True)
     shutil.copytree(HERE / 'licenses', destination / 'licenses', dirs_exist_ok=True)
-    shutil.copy2(HERE / 'dependencies.lock.json', destination / 'dependencies.lock.json')
+    shutil.copy2(HERE / ('dependencies-kks.lock.json' if kind=='KKS' else 'dependencies.lock.json'), destination / 'dependencies.lock.json')
     (destination / '请先阅读.txt').write_text(
-        'PMX2KK 0.5.1 标准 KK 依赖\n新卡不需要 PMX2KK.SourceHeadBridge.dll。\n'
+        f'PMX2KK 0.5.2 标准 {kind} 依赖\n新卡不需要 PMX2KK.SourceHeadBridge.dll。\n'
         '已有对应社区插件时请勿重复安装或盲目降级。请退出游戏后补全缺少的组件。\n'
         '包含 ABMX、UncensorSelector、ModBoneImplantor、OverlayMods 等公共依赖。\n'
-        '旧卡仍可能依赖旧 DLL；0.5.1 不会自动删除玩家原有文件。\n', encoding='utf-8-sig')
+        '旧卡仍可能依赖旧 DLL；0.5.2 不会自动删除玩家原有文件。\n', encoding='utf-8-sig')
     return destination
