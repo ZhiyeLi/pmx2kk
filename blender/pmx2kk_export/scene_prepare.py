@@ -14,7 +14,6 @@ def load_library(directory):
     for obj in dst.objects:
         if obj:
             bpy.context.scene.collection.objects.link(obj)
-    bpy.context.scene.frame_set(metadata.get('frame',1))
     arm = bpy.data.objects.get(metadata['armature'])
     if not arm or arm.type != 'ARMATURE':
         raise ValueError('场景快照中找不到角色骨架')
@@ -25,8 +24,11 @@ def load_library(directory):
         obj.animation_data_clear()
     arm.data.pose_position = 'POSE'
     for bone in arm.pose.bones:
-        for constraint in bone.constraints:
-            constraint.mute = True
+        # Muted MMD shadow/IK constraints still add dependency-graph edges.
+        # This armature is an isolated library copy: remove constraints here
+        # so cyclic helpers cannot participate in any shape-key evaluation.
+        for constraint in list(bone.constraints):
+            bone.constraints.remove(constraint)
         bone.matrix_basis.identity()
     for obj in meshes:
         keys = obj.data.shape_keys
@@ -37,6 +39,7 @@ def load_library(directory):
             for key in keys.key_blocks:
                 key.value = 0
         obj.show_only_shape_key = False
+    bpy.context.scene.frame_set(metadata.get('frame',1))
     bpy.context.view_layer.update()
     return metadata, arm, meshes
 
@@ -158,7 +161,7 @@ def restore_images(metadata, directory):
 def prepare(directory, job, recipe):
     from core import map_bones, classify_material
     from source_semantics import eye_mapping
-    from source_morphs import resolve, target_morph
+    from source_morphs import resolve, target_morph, semantic_groups
     from preflight import decide_parts, validate_report
     from skin_weights import repair as repair_skin_weights, part_evidence
     metadata, arm, meshes = load_library(directory)
@@ -171,9 +174,13 @@ def prepare(directory, job, recipe):
     bones = [dict(name=b.name, original=bone_aliases.get(b.name,{}).get('original',b.name),
                   english=bone_aliases.get(b.name,{}).get('english',''), head=list(frame@arm.matrix_world@b.head_local),
                   tail=list(frame@arm.matrix_world@b.tail_local), parent=b.parent.name if b.parent else None) for b in arm.data.bones]
+    explicit={name:target for target,name in metadata.get('bone_bindings',{}).items()}
+    for b in bones:
+        if b['name'] in explicit:b['binding_anchor']=explicit[b['name']]
     mapping, anchors, missing = map_bones(bones, recipe['bone_overrides'])
     _, eye_groups, _ = eye_mapping(bones)
-    groups = metadata['semantics']['groups']
+    keys={key.name for obj in meshes if obj.data.shape_keys for key in obj.data.shape_keys.key_blocks}
+    groups = semantic_groups(keys,metadata['semantics']['groups'])
     interface = read_json(Path(__file__).parent/'engine/data/kk-source-head-interface.json')
     channels = interface['face_channels']+interface['brow_channels']
     images = restore_images(metadata, directory)
@@ -314,6 +321,9 @@ def prepare(directory, job, recipe):
     write_json(job/'inspect.json',report);write_json(job/'automation.json',automation);write_json(job/'recipe.json',recipe)
     (job/'PRECHECK.txt').write_text('\n'.join(['当前 Blender 场景导出预检',*[str(e) for e in automation['errors']],*[str(w) for w in automation['warnings']]]),encoding='utf-8-sig')
     if automation['errors']:
+        from bone_binding import preflight_issues, BindingRequired
+        binding_issues=preflight_issues(report,automation)
+        if binding_issues:raise BindingRequired(binding_issues)
         raise ValueError('角色预检未通过：'+'；'.join(str(e['detail']) for e in automation['errors'])+'。可在侧栏高级选项调整材质角色 / 骨骼映射。')
     bpy.data.libraries.write(str(job/'source.blend'),set(parts),path_remap='ABSOLUTE',fake_user=True,compress=True)
     return report,automation

@@ -96,7 +96,20 @@ def bone_targets():
         for n in names:aliases[canonical(n)]=target
     for src,dst,eng in [('腰','hips','hips'),('下半身','waist01','lowerbody'),('上半身','spine01','upperbody'),
         ('上半身2','spine03','upperbody2'),('首','neck','neck'),('頭','head','head')]:put('cf_j_'+dst,src,eng,'cf_j_'+dst)
+    # English game/Blender rigs need not have MMD's Japanese bone names.
+    # Keep exact semantic aliases: never match "Arm_L_Handle" as "Arm_L".
+    put('cf_j_waist01','hip','pelvis')
+    put('cf_j_spine01','waist','spine')
+    put('cf_j_spine03','chest','upperchest')
+    put('cf_j_spine02','cf_j_spine02')
+    english_limbs={'shoulder':('shoulder','clavicle'), 'arm00':('arm','upperarm'),
+        'forearm01':('elbow','forearm','lowerarm'), 'hand':('wrist','hand'),
+        'thigh00':('thigh','upperleg','leg'), 'leg01':('knee','calf','shin','lowerleg'),
+        'foot':('ankle','foot'), 'toes':('toe','toes')}
     for s,jp,en in [('L','左','left'),('R','右','right')]:
+        for dst,names in english_limbs.items():
+            for eng in names:
+                put('cf_j_'+dst+'_'+s,eng+s,s+eng,eng+'.'+s,s+'.'+eng,en+eng,eng+en)
         for src,dst,eng in [('肩','shoulder','shoulder'),('腕','arm00','arm'),('ひじ','forearm01','elbow'),
             ('肘','forearm01','elbow'),('手首','hand','wrist'),('足','thigh00','leg'),('足D','thigh00','legd'),
             ('ひざ','leg01','knee'),('膝','leg01','knee'),('ひざD','leg01','kneed'),('足首','foot','ankle'),
@@ -107,6 +120,10 @@ def bone_targets():
                 p=i-1 if dst=='thumb' else i
                 put('cf_j_'+dst+'0'+str(i)+'_'+s,src+'０１２３'[p]+'.'+s,src+str(p)+'.'+s,
                     jp+src+'０１２３'[p],jp+src+str(p),en+dst+str(i),'cf_j_'+dst+'0'+str(i)+'_'+s)
+                for eng in ((dst,'pinky') if dst=='little' else (dst,)):
+                    for number in (str(i),format(i,'02d')):
+                        put('cf_j_'+dst+'0'+str(i)+'_'+s,eng+number+s,eng+number+'.'+s,
+                            s+eng+number,s+'.'+eng+number,en+eng+number,eng+number+en)
     return aliases
 
 ALIASES=bone_targets()
@@ -119,13 +136,48 @@ def map_bones(bones,overrides=None):
         if b['name'] in overrides:
             if overrides[b['name']]:result[b['name']]=overrides[b['name']]
             continue
-        for name in [b['name'],b.get('original','')]:
+        for name in [b['name'],b.get('original',''),b.get('english','')]:
             if canonical(name) in ALIASES:result[b['name']]=ALIASES[canonical(name)];break
+    _english_torso(bones,result,overrides)
     # Prefer PMX deform D bones over control bones for fitting landmarks.
     anchors={}
     for name,target in result.items():
         if target not in anchors or 'D.' in name or name.endswith('D'):anchors[target]=name
+    # Anatomical landmarks chosen in the binding dialog take precedence over
+    # automatic deform/control aliases and auxiliary skin-follow overrides.
+    for b in bones:
+        target=b.get('binding_anchor')
+        if target and target.startswith('cf_j_'):
+            result[b['name']]=target;anchors[target]=b['name']
     return result,anchors,[n for n in REQUIRED if n not in anchors]
+
+
+def _english_torso(bones,mapping,overrides):
+    """Disambiguate English torso subdivisions by hierarchy, not character data."""
+    by_name={b['name']:b for b in bones}
+    def ancestor(a,b):
+        seen=set();n=by_name[b].get('parent')
+        while n in by_name and n not in seen:
+            if n==a:return True
+            seen.add(n);n=by_name[n].get('parent')
+        return False
+    def candidates(alias,target):
+        return [b['name'] for b in bones if b['name'] not in overrides
+            and mapping.get(b['name'])==target
+            and any(canonical(b.get(k,''))==alias for k in ('name','original','english'))]
+    # Some humanoid rigs call the only pelvis "Hips". MMD rigs may also have
+    # a separate lower-body bone; preserve that existing mapping when present.
+    if 'cf_j_waist01' not in mapping.values():
+        legs=[n for n,t in mapping.items() if t in ('cf_j_thigh00_L','cf_j_thigh00_R')]
+        hips=[n for n in candidates('hips','cf_j_hips') if legs and all(ancestor(n,leg) for leg in legs)]
+        if len(hips)==1:mapping[hips[0]]='cf_j_waist01'
+    # Hip -> Waist -> Spine -> Chest uses three spine joints. Without this
+    # distinction two independent joints would collapse onto cf_j_spine01.
+    waists=candidates('waist','cf_j_spine01');spines=candidates('spine','cf_j_spine01')
+    chests=candidates('chest','cf_j_spine03')+candidates('upperchest','cf_j_spine03')
+    for spine in spines:
+        if any(ancestor(waist,spine) for waist in waists) and any(ancestor(spine,chest) for chest in chests):
+            mapping[spine]='cf_j_spine02'
 
 def classify_material(name,head_fraction):
     n=unicodedata.normalize('NFKC',name).lower().strip()

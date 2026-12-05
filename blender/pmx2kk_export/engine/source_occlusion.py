@@ -27,27 +27,39 @@ def correct(vertices,deltas,triangles,weights,pivots,names,envelope):
         return np.array(result)
     base=surface(vertices);rows=[];cache={}
     for side in [0,1]:
-        ids=np.where(weights[:,side]>.5)[0]
+        # Eye membership and rotation strength are different concepts. Some
+        # rigs deliberately blend the entire iris mostly to the head bone.
+        # Use the same significant-influence threshold as iris preflight.
+        # Tiny residual weights on adjacent head vertices are not iris skin.
+        ids=np.where(weights[:,side]>.01)[0]
         if len(ids)<3:raise ValueError('Too few eye vertices for occlusion validation')
         width=float(np.ptp(vertices[ids,0]));margin=max(width*.001,1e-6)
-        eye_triangles=triangles[(weights[:,side][triangles]>.5).all(1)]
-        def samples(pose):
-            t=pose[eye_triangles]
+        eye_triangles=triangles[(weights[:,side][triangles]>.01).all(1)]
+        local=np.full(len(vertices),-1,dtype=np.int64);local[ids]=np.arange(len(ids))
+        eye_triangles=local[eye_triangles]
+        influence=weights[ids,side,None]
+        def samples(points):
+            t=points[eye_triangles]
             # Include triangle interiors and edge midpoints, so sparse boundary
             # vertices cannot hide a protruding face between samples.
-            return np.concatenate([pose[ids],t.mean(1),(t[:,0]+t[:,1])*.5,(t[:,1]+t[:,2])*.5,(t[:,2]+t[:,0])*.5])
-        visible=max(1,int((depths(base,samples(vertices))>-margin).sum()))
+            return np.concatenate([points,t.mean(1),(t[:,0]+t[:,1])*.5,(t[:,1]+t[:,2])*.5,(t[:,2]+t[:,0])*.5])
+        visible=max(1,int((depths(base,samples(vertices[ids]))>-margin).sum()))
         for k,name in enumerate(names):
             if not name.startswith('eye_face.'):continue
             pose=vertices+deltas[k];key=(side,hashlib.sha256(pose.tobytes()).digest())
             if key in cache:
                 item=dict(cache[key]);item['channel']=name
             else:
-                bvh=surface(pose);ratio=float((depths(bvh,samples(pose))>-margin).sum())/visible
+                bvh=surface(pose);ratio=float((depths(bvh,samples(pose[ids]))>-margin).sum())/visible
                 if ratio>.12:cache[key]=dict(channel=name,closed=False,visible_ratio=ratio);continue
-                q=samples(pose);pivot=pivots[side]
+                q=pose[ids];pivot=pivots[side]
                 def loss(c,scale=1.):
-                    values=[depths(bvh,((q-pivot)*scale-np.array([0.,0.,c]))@r.T+pivot).max() for r in rotations]
+                    # Match both operations actually written to the renderer:
+                    # the weighted corrective shape, then mixed head/eye LBS.
+                    # Interpolate triangle samples AFTER skinning its vertices;
+                    # varying skin weights do not commute with interpolation.
+                    corrected=q+((q-pivot)*(scale-1)-np.array([0.,0.,c]))*influence
+                    values=[depths(bvh,samples(corrected+((corrected-pivot)@r.T+pivot-corrected)*influence)).max() for r in rotations]
                     return float(max(values))
                 before=loss(0);amount=0.;scale=1.;fallback=False
                 if before>-margin:
@@ -61,7 +73,7 @@ def correct(vertices,deltas,triangles,weights,pivots,names,envelope):
                         for candidate_scale in np.linspace(1.,.2,17):
                             for candidate_depth in np.linspace(0,width*.75,17):
                                 if loss(candidate_depth,candidate_scale)<=-margin:
-                                    displacement=float(np.linalg.norm((q-pivot)*(candidate_scale-1)-np.array([0.,0.,candidate_depth]),axis=1).max())
+                                    displacement=float(np.linalg.norm(((q-pivot)*(candidate_scale-1)-np.array([0.,0.,candidate_depth]))*influence,axis=1).max())
                                     candidates.append((displacement,float(candidate_scale),float(candidate_depth)));break
                         if not candidates:raise ValueError('Cannot hide closed iris within measured eye envelope: '+name)
                         _,scale,hi=min(candidates);fallback=True;lo=max(0.,hi-width*.75/16)
@@ -72,9 +84,10 @@ def correct(vertices,deltas,triangles,weights,pivots,names,envelope):
                         if loss(mid,scale)>-margin:lo=mid
                         else:hi=mid
                     amount=hi
-                item=dict(channel=name,closed=True,visible_ratio=ratio,retract=amount,closed_scale=scale,pivot_contraction=fallback,before=before,after=loss(amount,scale),margin=margin)
+                item=dict(channel=name,closed=True,visible_ratio=ratio,retract=amount,closed_scale=scale,pivot_contraction=fallback,before=before,after=loss(amount,scale),margin=margin,
+                          eye_vertices=len(ids),weight_range=[float(influence.min()),float(influence.max())])
                 cache[key]=dict(item)
             if item.get('closed'):
                 amount=item['retract'];scale=item.get('closed_scale',1.);deltas[k]+=((pose-pivots[side])*(scale-1)-np.array([0.,0.,amount]))*weights[:,side,None]
                 item['eye']='L' if side==0 else 'R';rows.append(item)
-    return dict(method='per-source closed-eyelid ray intersection, bounded depth and hidden-endpoint pivot contraction',gaze_envelope_degrees=envelope,sampling='all eye vertices, triangle centroids, and edge midpoints',channels=rows,neutral_changed=False)
+    return dict(method='per-source closed-eyelid ray intersection, bounded depth and hidden-endpoint pivot contraction',gaze_envelope_degrees=envelope,sampling='vertices with >1% eye influence, triangle centroids, and edge midpoints',gaze_skinning='source-weighted head/eye linear blend, sampled after skinning',channels=rows,neutral_changed=False)

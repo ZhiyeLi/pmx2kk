@@ -200,13 +200,16 @@ def capture(context, directory, arm=None):
                                           alpha_mode=image.alpha_mode, sha256=sha256(directory / filename))
     semantics = semantic_metadata(arm, root, objects)
     overrides = {b['name']:b.get('target','') for b in semantics['bones'] if b.get('target')}
+    from .binding_ui import payload
+    bone_bindings, explicit_overrides = payload(arm)
+    overrides.update(explicit_overrides)
     settings = arm.pmx2kk_character
     bindings = {}
     for row in settings.expressions:
         if row.target and row.source:
             bindings.setdefault(row.target, []).append([row.source,float(row.weight)])
     metadata = dict(schema=1, armature=arm.name, meshes=[o.name for o in meshes], materials=materials, images=images,
-                    semantics=semantics, bone_overrides=overrides, expressions=bindings,
+                    semantics=semantics, bone_overrides=overrides, bone_bindings=bone_bindings, expressions=bindings,
                     name=settings.display_name or getattr(getattr(root,'mmd_root',None),'name','') or arm.name,
                     source_blend=bpy.data.filepath, face_skin_match=settings.face_skin_match,
                     hair_physics=settings.hair_physics, height_mode=settings.height_mode,frame=context.scene.frame_current)

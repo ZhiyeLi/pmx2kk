@@ -1,8 +1,38 @@
 """Read PMX group expressions without dropping their vertex-morph dependencies."""
 from pathlib import Path
-import importlib.util,unicodedata
+import importlib.util,unicodedata,re
 
 def canonical(name):return unicodedata.normalize('NFKC',name).strip()
+
+
+def semantic_groups(available,groups):
+ """Compose structured game expressions across sides and material layers.
+
+ The numeric ordinal and material suffix are source bookkeeping, not a
+ character identifier. Preserve authored aliases and explicit user bindings.
+ Never infer expressions from an arbitrary substring (e.g. an eye-hide key).
+ """
+ result=dict(groups);keys=set(available);records=[]
+ for name in sorted(keys):
+  match=re.fullmatch(r'(EyeBrow|Eye|Mouth)_\d+_(L|R|0)\(([^()]+)\)(?:\[[^\[\]]+\])?',canonical(name),re.IGNORECASE)
+  if match:
+   family,side,expression=match.groups()
+   records.append((name,family.lower(),side.upper(),expression.lower()))
+ existing={canonical(n) for n in keys|set(groups)}
+ def add(alias,family,expressions,sides):
+  if canonical(alias) in existing:return
+  for expression in expressions:
+   matches=[(name,side) for name,kind,side,token in records if kind==family and token==expression.lower() and side in sides]
+   if {side for _,side in matches}==set(sides):
+    result[alias]=[(name,1.) for name,_ in matches];return
+ add('blink','eye',('CloseA',),'LR')
+ add('ウィンク','eye',('CloseA',),'L')
+ add('ウィンク右','eye',('CloseA',),'R')
+ for alias,vowel in zip(('あ','い','う','え','お'),'AIUEO'):
+  add(alias,'mouth',(f'TalkA_{vowel}_L',f'TalkA_{vowel}_S'),'0')
+ for alias,token in [('angry','IkariA'),('troubled','KomariA'),('surprised','OdorokiA')]:
+  add(alias,'eyebrow',(token,),'LR')
+ return result
 
 def load_groups(source,reader_path):
  if Path(source).suffix.lower()=='.json':
@@ -14,7 +44,7 @@ def load_groups(source,reader_path):
  spec=importlib.util.spec_from_file_location('pmx2kk_source_pmx_reader',str(reader_path));module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);model=module.load(str(source));groups={}
  for morph in model.morphs:
   if morph.type_index()==0:groups[morph.name]=[(model.morphs[o.morph].name,float(o.factor)) for o in morph.offsets]
- return groups
+ return semantic_groups((morph.name for morph in model.morphs),groups)
 
 def resolve(name,available,groups,stack=()):
  if name is None:return {}

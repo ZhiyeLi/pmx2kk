@@ -15,7 +15,7 @@ def download(row,path):
     if path.is_file() and sha(path)==row['sha256']:return path
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(row['url'],headers={'User-Agent':'PMX2KK-Setup/0.5.2'}),timeout=30) as response:data=response.read()
+            with urllib.request.urlopen(urllib.request.Request(row['url'],headers={'User-Agent':'PMX2KK-Setup/0.5.3'}),timeout=30) as response:data=response.read()
             if hashlib.sha256(data).hexdigest()!=row['sha256']:raise ValueError('Download checksum mismatch: '+row['name'])
             temporary=path.with_suffix(path.suffix+'.partial');temporary.write_bytes(data);temporary.replace(path);return path
         except Exception:

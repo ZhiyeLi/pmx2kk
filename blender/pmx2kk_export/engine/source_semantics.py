@@ -11,10 +11,15 @@ def eye_side(name):
  return None
 
 def eye_mapping(bones):
- byname={b['name']:b for b in bones};candidates={0:set(),1:set()}
+ byname={b['name']:b for b in bones};candidates={0:{},1:{}}
  for b in bones:
-  sides={s for name in [b['name'],b.get('original',''),b.get('english','')] if (s:=eye_side(name)) is not None}
-  if len(sides)==1:candidates[sides.pop()].add(b['name'])
+  primary={s for name in [b['name'],b.get('original','')] if (s:=eye_side(name)) is not None}
+  english=eye_side(b.get('english',''))
+  # Translated PMX labels are often copied onto IK/limit helper bones. An
+  # exact native/original eye name is stronger evidence than that fallback.
+  # Conflicting explicit sides and multiple equally strong roots still fail.
+  sides=primary|({english} if english is not None else set())
+  if len(sides)==1:candidates[sides.pop()][b['name']]=2 if primary else 1
  def ancestor_in(name,group):
   seen=set();n=byname[name].get('parent')
   while n in byname and n not in seen:
@@ -22,7 +27,14 @@ def eye_mapping(bones):
    seen.add(n);n=byname[n].get('parent')
   return False
  roots={};issues=[]
- for side,names in candidates.items():
+ for side,ranks in candidates.items():
+  explicit=[b['name'] for b in bones if b.get('binding_anchor')=='eye_'+['L','R'][side]]
+  if explicit:
+   if len(explicit)==1:roots[side]=explicit[0]
+   else:issues.append('eye_'+['L','R'][side]+': multiple explicit bindings '+str(explicit))
+   continue
+  strongest=max(ranks.values(),default=0)
+  names={name for name,rank in ranks.items() if rank==strongest}
   top=sorted(n for n in names if not ancestor_in(n,names))
   if len(top)!=1:issues.append('eye_'+['L','R'][side]+': expected one semantic root, found '+str(top))
   else:roots[side]=top[0]

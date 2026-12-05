@@ -105,7 +105,9 @@ def run(request_path):
         write_json(task/'delivery.json',delivery)
         status('complete','已导出原生人物卡与 zipmod（无需 PMX2KK DLL）',job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=None,warnings=automation['warnings'])
     except Exception as exc:
-        status('error',str(exc),traceback=traceback.format_exc())
+        from bone_binding import BindingRequired
+        if isinstance(exc,BindingRequired):status('needs_binding',str(exc),binding_issues=exc.issues,traceback=traceback.format_exc())
+        else:status('error',str(exc),traceback=traceback.format_exc())
         raise
 
 

@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,2),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,3),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -27,7 +27,8 @@ importlib.invalidate_caches()
 import bpy
 from bpy.props import StringProperty, BoolProperty, FloatProperty, EnumProperty, PointerProperty, CollectionProperty, IntProperty
 from bpy_extras.io_utils import ImportHelper, ExportHelper
-from . import setup_ui
+from . import setup_ui, binding_ui
+from .engine.bone_binding import BindingRequired
 from .common import ROOT, ROLES, read_json, write_json, sha256, safe_name, dependency_errors, stop_process, launch_owned_process, release_process_job
 from .scene_capture import find_armature, capture, members, semantic_metadata
 
@@ -172,8 +173,17 @@ def poll_jobs():
             release_process_job(entry['process'])
             entry['log'].close();del JOBS[key]
             if entry.get('cancelled'):LAST.update(phase='cancelled',message='已取消；源场景保持不变')
+            elif LAST.get('phase')=='needs_binding':
+                arm=entry.get('armature')
+                try:
+                    if arm and arm.name in bpy.data.objects:
+                        binding_ui.receive(arm,LAST.get('binding_issues',[]),entry['target'])
+                        binding_ui.queue_dialog(arm)
+                    else:LAST.update(phase='error',message='待处理骨架已删除，请重新选择角色导出')
+                except ReferenceError:LAST.update(phase='error',message='待处理骨架已删除，请重新选择角色导出')
             elif code!=0 and LAST.get('phase')!='error':LAST.update(phase='error',message='导出进程异常退出，请查看日志')
             elif code==0 and LAST.get('phase')!='complete':LAST.update(phase='error',message='导出进程未确认完整产物，请查看日志')
+            if LAST.get('phase')=='needs_binding':continue
             for window in ([] if bpy.app.background else bpy.context.window_manager.windows):
                 def draw(menu,ctx):menu.layout.label(text=LAST.get('message','导出结束')[:100])
                 with bpy.context.temp_override(window=window):
@@ -183,7 +193,7 @@ def poll_jobs():
     return .5 if JOBS else None
 
 
-def begin_export(context,target):
+def begin_export(context,target,arm=None):
     if JOBS:raise ValueError('已有导出任务正在运行')
     if setup_ui.TASK:raise ValueError('请等待环境准备完成后再导出')
     if bpy.app.version[:2]!=(4,5):raise ValueError('请使用 Blender 4.5 LTS')
@@ -192,9 +202,11 @@ def begin_export(context,target):
     target=Path(target).resolve().with_suffix('.zipmod')
     if not target.parent.is_dir():raise ValueError('请选择已存在的输出文件夹')
     if target.exists() or target.with_suffix('.png').exists():raise ValueError('同名人物卡或 zipmod 已存在，请换一个导出名称')
+    arm=arm or find_armature(context)
+    binding_ui.require(arm)
     task=target.parent/'.pmx2kk-work'/('export-'+time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
     task.mkdir(parents=True)
-    try:metadata=capture(context,task/'input')
+    try:metadata=capture(context,task/'input',arm=arm)
     except Exception as exc:
         import traceback
         write_json(task/'task-status.json',dict(phase='error',message=str(exc),traceback=traceback.format_exc()))
@@ -209,7 +221,7 @@ def begin_export(context,target):
     try:
         process=launch_owned_process(command,stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     except Exception:log.close();raise
-    JOBS[str(task)]=dict(task=task,process=process,log=log,start=time.monotonic())
+    JOBS[str(task)]=dict(task=task,process=process,log=log,start=time.monotonic(),armature=arm,target=str(target))
     LAST.clear();LAST.update(message='已创建当前场景快照，正在导出',task=str(task),phase='starting')
     if not bpy.app.timers.is_registered(poll_jobs):bpy.app.timers.register(poll_jobs,first_interval=.5)
     return task
@@ -232,6 +244,11 @@ class KK_OT_export(bpy.types.Operator,ExportHelper):
         try:
             begin_export(context,self.filepath)
             self.report({'INFO'},'导出已启动，可在 KK 侧栏查看进度')
+            return {'FINISHED'}
+        except BindingRequired as exc:
+            binding_ui.set_pending(exc.armature,Path(self.filepath).resolve())
+            binding_ui.queue_dialog(exc.armature)
+            self.report({'WARNING'},'请修正标红的骨骼绑定后点击继续')
             return {'FINISHED'}
         except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
 
@@ -278,6 +295,7 @@ class KK_PT_main(bpy.types.Panel):
         except ValueError:arm=None
         if arm:
             s=arm.pmx2kk_character;l.prop(s,'display_name')
+            row=l.row();row.enabled=not JOBS;row.operator('pmx2kk_scene.bind_bones',text='检查骨骼绑定',icon='BONE_DATA').armature_name=arm.name
             row=l.row();row.enabled=not JOBS and setup_ui.TASK is None;row.operator('export_scene.pmx2kk_character',text='导出 KK 人物',icon='EXPORT')
         else:l.label(text='导入角色，或选中已有角色骨架')
         setup_ui.draw(l)
@@ -313,23 +331,28 @@ class KK_PT_main(bpy.types.Panel):
 
 def menu_import(self,context):self.layout.operator(KK_OT_import.bl_idname,text='PMX 角色（用于 KK）')
 def menu_export(self,context):self.layout.operator(KK_OT_export.bl_idname,text='KK 人物（.zipmod + .png）')
-CLASSES=setup_ui.CLASSES+(KKPreferences,KKExpression,KKCharacter,KK_OT_environment,KK_OT_import,KK_OT_export,KK_OT_cancel,KK_OT_open,KK_OT_expression,KK_PT_main)
+CLASSES=setup_ui.CLASSES+binding_ui.CLASSES+(KKPreferences,KKExpression,KKCharacter,KK_OT_environment,KK_OT_import,KK_OT_export,KK_OT_cancel,KK_OT_open,KK_OT_expression,KK_PT_main)
 
 
 def register():
     for cls in CLASSES:bpy.utils.register_class(cls)
     bpy.types.Object.pmx2kk_character=PointerProperty(type=KKCharacter)
+    bpy.types.Object.pmx2kk_bindings=PointerProperty(type=binding_ui.KKBindings)
+    binding_ui.reset_pending()
+    bpy.app.handlers.load_post.append(binding_ui.reset_pending)
     bpy.types.Material.pmx2kk_role=EnumProperty(name='导出角色',items=ROLES,default='AUTO')
     bpy.types.TOPBAR_MT_file_import.append(menu_import);bpy.types.TOPBAR_MT_file_export.append(menu_export)
 
 
 def unregister():
+    binding_ui.cancel_timers()
+    if binding_ui.reset_pending in bpy.app.handlers.load_post:bpy.app.handlers.load_post.remove(binding_ui.reset_pending)
     setup_ui.cancel()
     if bpy.app.timers.is_registered(setup_ui.poll):bpy.app.timers.unregister(setup_ui.poll)
     for entry in JOBS.values():stop_process(entry['process']);release_process_job(entry['process']);entry['log'].close()
     JOBS.clear()
     if bpy.app.timers.is_registered(poll_jobs):bpy.app.timers.unregister(poll_jobs)
     bpy.types.TOPBAR_MT_file_import.remove(menu_import);bpy.types.TOPBAR_MT_file_export.remove(menu_export)
-    del bpy.types.Material.pmx2kk_role;del bpy.types.Object.pmx2kk_character
+    del bpy.types.Material.pmx2kk_role;del bpy.types.Object.pmx2kk_character;del bpy.types.Object.pmx2kk_bindings
     for cls in reversed(CLASSES):bpy.utils.unregister_class(cls)
 
