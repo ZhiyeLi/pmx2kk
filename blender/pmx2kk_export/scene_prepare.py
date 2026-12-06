@@ -253,7 +253,8 @@ def prepare(directory, job, recipe):
                     image = bpy.data.images.new('export texture '+key,*source_image.size,alpha=True,float_buffer=source_image.is_float)
                     image.colorspace_settings.name=source_image.colorspace_settings.name
                     image.alpha_mode=source_image.alpha_mode
-                    pixels[:,:3] *= np.array(spec['color'][:3])
+                    from texture_color import tint_pixels
+                    pixels=tint_pixels(pixels,spec['color'],source_image.colorspace_settings.name,source_image.is_float)
                     image.pixels.foreach_set(pixels.ravel())
                     path = str(texture_dir/(key+'.png'))
                     image.filepath_raw=path; image.file_format='PNG'; image.save(); image.pack()

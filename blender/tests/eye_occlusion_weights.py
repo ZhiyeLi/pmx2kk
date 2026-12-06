@@ -44,6 +44,7 @@ class OcclusionWeights(unittest.TestCase):
         w=np.vstack([w,[.001,0]])
         report=correct(v,d,t,w,p,['eye_face.f00_def_cl','mouth'],{'vertical':20,'horizontal':30})
         self.assertEqual([r['eye_vertices'] for r in report['channels']],[3,3])
+        self.assertTrue(np.array_equal(d[0,-1],np.zeros(3)))
     def test_zero_weight_eye_still_rejected(self):
         v,d,t,w,p=self.fixture([0.,0.,0.])
         with self.assertRaisesRegex(ValueError,'Too few eye vertices'):

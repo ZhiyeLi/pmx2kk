@@ -1,13 +1,43 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'pmx2kk_export/engine'))
-from bone_binding import solve,validate,normalized,preflight_issues
+from bone_binding import solve,validate,normalized,preflight_issues,SPECS
 from core import map_bones
 from source_semantics import eye_mapping
 
 def bone(name,parent=None,**kw):return dict(name=name,parent=parent,**kw)
 
 class IncrementalBinding(unittest.TestCase):
+    def split_arm_rig(self):
+        # Generic source topology: chest/shoulder and upper arm are siblings.
+        bones=[bone(t,s['parent']) for t,s in SPECS.items() if not t.startswith('eye_')]
+        for b in bones:
+            if b['name'].startswith('cf_j_shoulder_'):b['parent']='cf_j_spine03'
+            if b['name']=='cf_j_spine03':b['parent']='cf_j_spine02'
+        bones += [bone('左目','cf_j_head'),bone('右目','cf_j_head')]
+        return bones
+
+    def test_split_torso_arm_branches_auto_and_manual(self):
+        bones=self.split_arm_rig()
+        automatic=solve(bones)
+        self.assertTrue(automatic['complete'],automatic['errors'])
+        self.assertEqual(len(automatic['bindings']),len(SPECS))
+        # A user fixes ONLY the arms, then Continue must infer the chest,
+        # shoulders, forearms and fingers; arm branches cannot constrain chest.
+        selected={t:t for t in ('cf_j_arm00_L','cf_j_arm00_R')}
+        manual=solve(bones,selected)
+        self.assertTrue(manual['complete'],manual['errors'])
+        self.assertEqual(manual['bindings'],automatic['bindings'])
+
+    def test_split_branch_does_not_allow_wrong_limbs_or_reversed_shoulder(self):
+        for source,parent,target in [('cf_j_arm00_L','cf_j_thigh00_L','cf_j_arm00_L'),
+                                     ('cf_j_hand_L','cf_j_forearm01_R','cf_j_hand_L'),
+                                     ('cf_j_shoulder_L','cf_j_arm00_L','cf_j_shoulder_L')]:
+            bones=self.split_arm_rig()
+            assignments=solve(bones)['bindings']
+            next(b for b in bones if b['name']==source)['parent']=parent
+            self.assertIn(target,validate(bones,assignments))
+
     def test_normalization(self):
         for name in ('mixamorig:LeftUpperArm','upper_arm.L','DEF-upper_arm.L','Ｂｉｐ０１ Ｌ UpperArm'):
             self.assertEqual(normalized(name),'leftupperarm')

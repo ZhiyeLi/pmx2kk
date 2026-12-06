@@ -6,7 +6,7 @@ The snapshots are calibration inputs, not a runtime dependency of the result.
 import json,struct,io,hashlib,zipfile,sys,shutil
 from pathlib import Path,PureWindowsPath
 import numpy as np
-def prepare(base,source_mod,reference,standard):
+def prepare(base,source_mod,reference,standard,source_head_path,game):
  B=Path(base)
  REF=Path(reference);STD=Path(standard)
  ref=json.loads((REF/'scene.json').read_text());std=json.loads((STD/'scene.json').read_text())
@@ -36,6 +36,9 @@ def prepare(base,source_mod,reference,standard):
  env=UnityPy.load(str(bundle/'face.unity3d'))
  runtime_config=json.loads(next(o.read().m_Script for o in env.objects if o.type.name=='TextAsset' and o.read().m_Name.startswith('pmx2kk_runtime')))
  physics_config=runtime_config['physics']
+ if not runtime_config.get('preserveSourceHead'):raise ValueError('Source-head preservation descriptor missing; regenerate this export')
+ head_source=json.loads(Path(source_head_path).read_text(encoding='utf8'))
+ if head_source.get('head_preservation')!='SOURCE_HEAD_UNMODIFIED':raise ValueError('Source-head preservation contract missing')
  bend_limits={n['key']:float(n.get('bend_limit',-1)) for n in physics_config['nodes']}
  manifest=[]
  for kind,prefix in [('face','PMX2KK_SourceHead'),('body','PMX2KK_body'),('hair','PMX2KK_hair'),('outfit','PMX2KK_outfit')]:
@@ -145,12 +148,30 @@ def prepare(base,source_mod,reference,standard):
    native.update(stiffness=float(stiffness),damping=max(.45,float(chain['damping'])),source_bend_limit_radians=float(angle))
    chains.append(native)
   target=out/(kind+'.bin');target.write_bytes(data)
+  if kind=='body':
+   from .body_attributes import from_game,write as write_aux
+   write_aux(str(target)+'.aux',from_game(game,vertex),nv)
   textures=[]
-  for i,t in enumerate(source['textures']):
-   if t:shutil.copy2(REF/t,out/(kind+'-tex-'+str(i)+'.png'));textures.append(str(out/(kind+'-tex-'+str(i)+'.png')))
+  # Original PNGs already contain the authored material color/opacity. Do not
+  # take head albedo through GPU readback, HSV gradients or body color matching.
+  original_textures=[m['path'] for m in head_source['materials']] if kind=='face' else None
+  if original_textures is not None and len(original_textures)!=ns:raise ValueError('Source head material count changed')
+  for i,t in enumerate(original_textures if original_textures is not None else source['textures']):
+   if t:shutil.copy2(Path(t) if original_textures is not None else REF/t,out/(kind+'-tex-'+str(i)+'.png'));textures.append(str(out/(kind+'-tex-'+str(i)+'.png')))
    else:textures.append('')
   manifest.append(dict(kind=kind,file=str(target),bones=bones,frames=list(allframes.values()),chains=chains,implants=implants,textures=textures,vertices=nv,shapes=nsh))
  from .seam import bake
  seam=bake(B,manifest,ref,std,runtime_config['body'],REF,runtime_config.get('skinColor',{}).get('slots',[1]))
+ face_item=next(i for i in manifest if i['kind']=='face')
+ from . import mesh_payload as mp
+ eye_path=Path(source_head_path).parent/'source-eye-frames.npz'
+ if not eye_path.is_file():raise ValueError('缺少渐进式闭眼修正数据，请重新导出当前场景')
+ payload=mp.read(face_item['file']);linear=np.load(out/'face-linear.npy');payload['frames']={}
+ with np.load(eye_path) as f:
+  for i,(name,_,_) in enumerate(payload['shapes']):
+   if 'weights_'+str(i) in f:
+    payload['frames'][name]=[(float(w),np.einsum('nij,nj->ni',linear,d)) for w,d in zip(f['weights_'+str(i)],f['deltas_'+str(i)])]
+ mp.write(face_item['file'],payload)
+ if face_item['vertices']!=head_source['vertices']:raise ValueError('Reference snapshot added or removed source-head vertices')
  (out/'assets.json').write_text(json.dumps(dict(key=key,bundle=str(bundle),items=manifest,seam=seam),ensure_ascii=False,indent=2),encoding='utf8')
  return dict(key=key,bundle=str(bundle),items=manifest,seam=seam)

@@ -23,8 +23,12 @@ for target,label,parent,required in [
     ('cf_j_spine03','胸部 / 上半身 2','cf_j_spine01',True),
     ('cf_j_neck','脖子','cf_j_spine03',True),('cf_j_head','头部','cf_j_neck',True),
     ('eye_L','左眼','cf_j_head',True),('eye_R','右眼','cf_j_head',True)]:spec(target,label,parent,required)
+# These are SOURCE ancestry constraints, not the KK output skeleton. In MMD,
+# shoulders may descend from upper-body 2 while arms branch from upper-body 1
+# (e.g. a shoulder-cancel rig). Requiring chest -> shoulder -> arm would reject
+# valid names and also make the same manual assignment impossible to confirm.
 for side,label in [('L','左'),('R','右')]:
-    for part,title,parent,required in [('shoulder','肩','cf_j_spine03',False),('arm00','上臂','cf_j_spine03',True),
+    for part,title,parent,required in [('shoulder','肩','cf_j_spine01',False),('arm00','上臂','cf_j_spine01',True),
         ('forearm01','前臂','cf_j_arm00_'+side,True),('hand','手腕','cf_j_forearm01_'+side,True),
         ('thigh00','大腿',None,True),('leg01','膝盖','cf_j_thigh00_'+side,True),
         ('foot','脚踝','cf_j_leg01_'+side,True),('toes','脚趾','cf_j_foot_'+side,True)]:
@@ -113,10 +117,17 @@ def candidates(target,bones,assigned,*,include_helpers=False):
     # Optional subdivisions refine the candidate interval without making them
     # mandatory or assuming MMD's pelvis is the parent of its upper torso.
     if target=='cf_j_spine03' and assigned.get('cf_j_spine02'):before=assigned['cf_j_spine02']
-    if target.startswith('cf_j_arm00_') and assigned.get('cf_j_shoulder_'+target[-1]):before=assigned['cf_j_shoulder_'+target[-1]]
-    return [n for n in by if n not in used and (include_helpers or not helper(n))
+    allowed=[n for n in by if n not in used and (include_helpers or not helper(n))
         and (not before or before in by and is_parent(before,n))
         and all(is_parent(n,a) for a in after)]
+    # A parallel shoulder branch is valid; a shoulder BELOW its arm is not.
+    if target.startswith('cf_j_arm00_'):
+        shoulder=assigned.get('cf_j_shoulder_'+target[-1])
+        if shoulder in by:allowed=[n for n in allowed if not is_parent(n,shoulder)]
+    if target.startswith('cf_j_shoulder_'):
+        arm=assigned.get('cf_j_arm00_'+target[-1])
+        if arm in by:allowed=[n for n in allowed if not is_parent(arm,n)]
+    return allowed
 
 
 def name_scores(bones,legacy=None):
@@ -156,7 +167,7 @@ def validate(bones,assigned):
             error(target,'应位于“'+SPECS[parent]['label']+'”的子层级')
     for side in ('L','R'):
         shoulder='cf_j_shoulder_'+side;arm='cf_j_arm00_'+side
-        if assigned.get(shoulder) in by and assigned.get(arm) in by and not is_parent(assigned[shoulder],assigned[arm]):error(shoulder,'肩骨应位于上臂之前')
+        if assigned.get(shoulder) in by and assigned.get(arm) in by and is_parent(assigned[arm],assigned[shoulder]):error(shoulder,'肩骨不能位于上臂的子层级；允许肩骨与上臂在上身中分支')
     mid=assigned.get('cf_j_spine02');upper=assigned.get('cf_j_spine03')
     if mid in by and upper in by and not is_parent(mid,upper):error('cf_j_spine02','中胸应位于胸部之前')
     return errors

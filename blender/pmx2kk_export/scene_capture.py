@@ -211,7 +211,7 @@ def capture(context, directory, arm=None):
     metadata = dict(schema=1, armature=arm.name, meshes=[o.name for o in meshes], materials=materials, images=images,
                     semantics=semantics, bone_overrides=overrides, bone_bindings=bone_bindings, expressions=bindings,
                     name=settings.display_name or getattr(getattr(root,'mmd_root',None),'name','') or arm.name,
-                    source_blend=bpy.data.filepath, face_skin_match=settings.face_skin_match,
+                    source_blend=bpy.data.filepath, face_skin_match=False, optional_body=settings.optional_body,
                     hair_physics=settings.hair_physics, height_mode=settings.height_mode,frame=context.scene.frame_current)
     write_json(directory / 'scene.json', metadata)
     bpy.data.libraries.write(str(directory / 'scene.blend'), set(objects), path_remap='ABSOLUTE', fake_user=True, compress=True)

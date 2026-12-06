@@ -25,7 +25,7 @@ def correct(vertices,deltas,triangles,weights,pivots,names,envelope):
             hit,_,_,_=bvh.ray_cast(Vector((x,y,top)),Vector((0,0,-1)),ray_length)
             result.append(z-hit.z if hit is not None else np.inf)
         return np.array(result)
-    base=surface(vertices);rows=[];cache={}
+    base=surface(vertices);rows=[];cache={};authored=deltas.copy()
     for side in [0,1]:
         # Eye membership and rotation strength are different concepts. Some
         # rigs deliberately blend the entire iris mostly to the head bone.
@@ -84,10 +84,22 @@ def correct(vertices,deltas,triangles,weights,pivots,names,envelope):
                         if loss(mid,scale)>-margin:lo=mid
                         else:hi=mid
                     amount=hi
+                # Endpoint clearance must not be linearly mixed into a still
+                # visible iris: that drives it through the white of the eye.
+                # Locate the authored closure on this model. The native mesh
+                # receives progressive frames which activate only afterwards.
+                levels=np.linspace(0.,1.,41);visibility=[]
+                for level in levels:
+                    intermediate=vertices+authored[k]*level
+                    visibility.append(float((depths(surface(intermediate),samples(intermediate[ids]))>-margin).sum())/visible)
+                last_visible=max((i for i,v in enumerate(visibility) if v>.01),default=-1)
+                start=float(min(.975,levels[min(last_visible+1,40)]))
                 item=dict(channel=name,closed=True,visible_ratio=ratio,retract=amount,closed_scale=scale,pivot_contraction=fallback,before=before,after=loss(amount,scale),margin=margin,
+                          correction_start=start,authored_visibility=visibility,
                           eye_vertices=len(ids),weight_range=[float(influence.min()),float(influence.max())])
                 cache[key]=dict(item)
             if item.get('closed'):
-                amount=item['retract'];scale=item.get('closed_scale',1.);deltas[k]+=((pose-pivots[side])*(scale-1)-np.array([0.,0.,amount]))*weights[:,side,None]
+                amount=item['retract'];scale=item.get('closed_scale',1.);effective=np.where(weights[:,side]>.01,weights[:,side],0.)
+                deltas[k]+=((pose-pivots[side])*(scale-1)-np.array([0.,0.,amount]))*effective[:,None]
                 item['eye']='L' if side==0 else 'R';rows.append(item)
-    return dict(method='per-source closed-eyelid ray intersection, bounded depth and hidden-endpoint pivot contraction',gaze_envelope_degrees=envelope,sampling='vertices with >1% eye influence, triangle centroids, and edge midpoints',gaze_skinning='source-weighted head/eye linear blend, sampled after skinning',channels=rows,neutral_changed=False)
+    return dict(method='per-source closed-eyelid clearance with visibility-gated progressive native frames',gaze_envelope_degrees=envelope,sampling='vertices with >1% eye influence, triangle centroids, and edge midpoints',gaze_skinning='source-weighted head/eye linear blend, sampled after skinning',channels=rows,neutral_changed=False)

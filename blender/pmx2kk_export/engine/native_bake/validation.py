@@ -30,15 +30,24 @@ def validate(workspace, reference, standard, verified):
     body, _, body_positions = mesh(actual, 'PM51_body')
     original, old_skin, old_positions = mesh(ref, 'PMX2KK_SourceHead')
     n = len(old_positions)
-    if len(positions) < n or not np.isfinite(positions).all():
+    if len(positions) != n or not np.isfinite(positions).all():
         raise ValueError('Native face geometry is invalid')
+    from .head_quality import geometry, textures
+    preservation=geometry(original,face)
+    original_body,_,_=mesh(ref,'PMX2KK_body')
+    geometry(original_body,body)
     neutral_error = float(np.linalg.norm(positions[:n] - old_positions, axis=1).max())
     if neutral_error > .001:
         raise ValueError('原生头部绑定与拟合参考不一致：最大偏差 %.3f mm' % (neutral_error * 1000))
     if [s[0] for s in face['shapes']] != [s[0] for s in original['shapes']]:
         raise ValueError('Native facial expression channels changed')
     expression_error = 0.
+    from .blend_shapes import check_frames
+    face_item=next(i for i in spec['items'] if i['kind']=='face')
+    progressive=check_frames(mp.read(face_item['file']),face)
     seam = json.loads((workspace / 'assets/seam-contract.json').read_text())
+    if seam.get('policy')!='SOURCE_HEAD_UNMODIFIED' or seam['face_added_vertices'] or seam['moved_triangles']:
+        raise ValueError('原始头颈保护校验失败：不允许平滑补面')
     lower = seam['lower_join']
     upper = seam['upper_join']
     seam_error = 0.
@@ -83,9 +92,14 @@ def validate(workspace, reference, standard, verified):
     with zipfile.ZipFile(workspace / 'output/Character.zipmod') as z:
         if any(n.lower().endswith('.dll') for n in z.namelist()):
             raise ValueError('Unexpected DLL in native asset package')
+        item=next(i for i in spec['items'] if i['kind']=='face')
+        preservation['textures']=textures(z.read('abdata/chara/pmx2kk/'+spec['key']+'n51/face.unity3d'),
+                                          'PM51_face_'+spec['key'],item['textures'])
     return dict(schema=1,custom_runtime_required=False,game_loaded_without_custom_runtime=True,
                 body_vertices=len(body_positions),face_vertices=len(positions),expression_count=len(face['shapes']),
                 neutral_face_max_error_m=neutral_error,expression_max_error_m=expression_error,
-                seam_max_error_m=seam_error,collision_transform_max_error=maximum_transform_error,
+                progressive_eyes=progressive,
+                source_head_preservation=preservation,neck_connection_deferred=True,
+                seam_max_error_m=None,collision_transform_max_error=maximum_transform_error,
                 calibrated_colliders=len(expected['colliders']),dynamic_chains=chain_count,
                 scope='Single-character native load and geometry checks, not full visual pose acceptance')

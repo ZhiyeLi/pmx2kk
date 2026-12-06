@@ -49,7 +49,7 @@ def game_dependencies(workspace, kind='KK'):
 def python_dependencies(workspace):
     """Use shipped wheels without pip, admin rights or an external Python."""
     if sys.version_info[:2] != (3, 11) or sys.platform != 'win32':
-        raise ValueError('0.5.3 的资源烘焙支持 Windows x64 / Blender 4.5 的 Python 3.11')
+        raise ValueError('0.5.4 的资源烘焙支持 Windows x64 / Blender 4.5 的 Python 3.11')
     _, extract, sha = _helpers()
     lock = HERE / 'python-wheels.lock.json'
     fingerprint = hashlib.sha256(lock.read_bytes()).hexdigest()[:16]
@@ -91,13 +91,13 @@ def public_delivery(workspace, prepared=None, kind='KK'):
     import shutil
     workspace = Path(workspace)
     source = Path(prepared) if prepared else game_dependencies(workspace / ('public-dependency-cache051-'+kind),kind)
-    destination = workspace / (kind+'-Dependencies-0.5.3')
+    destination = workspace / (kind+'-Dependencies-0.5.4')
     shutil.copytree(source, destination, dirs_exist_ok=True)
     shutil.copytree(HERE / 'licenses', destination / 'licenses', dirs_exist_ok=True)
     shutil.copy2(HERE / ('dependencies-kks.lock.json' if kind=='KKS' else 'dependencies.lock.json'), destination / 'dependencies.lock.json')
     (destination / '请先阅读.txt').write_text(
-        f'PMX2KK 0.5.3 标准 {kind} 依赖\n新卡不需要 PMX2KK.SourceHeadBridge.dll。\n'
+        f'PMX2KK 0.5.4 标准 {kind} 依赖\n新卡不需要 PMX2KK.SourceHeadBridge.dll。\n'
         '已有对应社区插件时请勿重复安装或盲目降级。请退出游戏后补全缺少的组件。\n'
         '包含 ABMX、UncensorSelector、ModBoneImplantor、OverlayMods 等公共依赖。\n'
-        '旧卡仍可能依赖旧 DLL；0.5.3 不会自动删除玩家原有文件。\n', encoding='utf-8-sig')
+        '旧卡仍可能依赖旧 DLL；0.5.4 不会自动删除玩家原有文件。\n', encoding='utf-8-sig')
     return destination

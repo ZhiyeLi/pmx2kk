@@ -11,12 +11,16 @@ def geometry(mt, rt, m, names):
     mt['m_BindPose']=[{f'e{r}{c}':float(a[r,c]) for r in range(4) for c in range(4)} for a in m['binds']]
     mt['m_BoneNameHashes']=[zlib.crc32(x.encode()) for x in names]
     # Float positions/normals/tangents/UV, four weights and four UInt32 indices.
-    dtype=np.dtype([('pos','<f4',3),('normal','<f4',3),('tangent','<f4',4),('uv','<f4',2),('weights','<f4',4),('ids','<u4',4)])
-    data=np.zeros(n,dtype=dtype);data['pos']=v['v'][:,:3];data['normal']=v['v'][:,3:6];data['uv']=v['v'][:,6:8]
-    data['tangent'][:,0]=1;data['tangent'][:,3]=-1;data['weights']=v['weights'];data['ids']=v['ids']
-    channels=[dict(stream=0,offset=0,format=0,dimension=0) for _ in range(14)]
-    for i,offset,fmt,dim in ((0,0,0,3),(1,12,0,3),(2,24,0,4),(4,40,0,2),(12,48,0,4),(13,64,10,4)):
-        channels[i].update(offset=offset,format=fmt,dimension=dim)
+    aux=m.get('aux',{})
+    values={0:('pos',v['v'][:,:3]),1:('normal',v['v'][:,3:6]),2:('tangent',np.tile([1.,0.,0.,-1.],(n,1))),4:('uv',v['v'][:,6:8]),12:('weights',v['weights']),13:('ids',v['ids'])}
+    for name,field,channel in [('colors','colors',3),('uv1','uv1',5),('uv2','uv2',6),('tangents','tangent',2)]:
+        if len(aux.get(name,[])):
+            if len(aux[name])!=n:raise ValueError('Native body auxiliary vertex count changed')
+            values[channel]=(field,aux[name])
+    dtype=np.dtype([(name,'<u4' if channel==13 else '<f4',array.shape[1]) for channel,(name,array) in sorted(values.items())])
+    data=np.zeros(n,dtype=dtype);channels=[dict(stream=0,offset=0,format=0,dimension=0) for _ in range(14)]
+    for channel,(name,array) in sorted(values.items()):
+        data[name]=array;channels[channel].update(offset=dtype.fields[name][1],format=10 if channel==13 else 0,dimension=array.shape[1])
     mt['m_VertexData']=dict(m_VertexCount=n,m_Channels=channels,m_DataSize=data.tobytes())
     mt['m_StreamData']=dict(offset=0,size=0,path='');mt['m_IndexFormat']=0;mt['m_MeshCompression']=0
     mt['m_VariableBoneCountWeights']=dict(m_Data=[]);mt['m_BonesAABB']=[]
@@ -30,11 +34,7 @@ def geometry(mt, rt, m, names):
         subs.append(dict(firstByte=offset,indexCount=len(tri),topology=0,baseVertex=0,firstVertex=low,vertexCount=high-low+1,localAABB=bounds))
         buf.append(np.asarray(tri,dtype='<u2').tobytes());offset+=len(tri)*2
     mt['m_SubMeshes']=subs;mt['m_IndexBuffer']=b''.join(buf)
-    original={x['name']:x for x in mt['m_Shapes']['channels']};verts=[];shapes=[];chs=[];ws=[]
-    for i,(name,weight,delta) in enumerate(m['shapes']):
-        channel=dict(original.get(name,dict(name=name,nameHash=zlib.crc32(name.encode()))));channel.update(frameIndex=i,frameCount=1);chs.append(channel);ws.append(float(weight));start=len(verts)
-        for vi in np.flatnonzero(np.sum(delta*delta,axis=1)>1e-18):verts.append(dict(index=int(vi),vertex=xyz(delta[vi]),normal=xyz([0,0,0]),tangent=xyz([0,0,0])))
-        shapes.append(dict(firstVertex=start,vertexCount=len(verts)-start,hasNormals=False,hasTangents=False))
-    mt['m_Shapes'].update(vertices=verts,shapes=shapes,channels=chs,fullWeights=ws);rt['m_BlendShapeWeights']=[0.]*len(chs)
+    from .blend_shapes import serialize
+    serialize(mt,m);rt['m_BlendShapeWeights']=[0.]*len(m['shapes'])
     while len(rt['m_Materials'])<len(subs):rt['m_Materials'].append(dict(rt['m_Materials'][0]))
 

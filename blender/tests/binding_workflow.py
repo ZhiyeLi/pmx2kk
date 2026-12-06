@@ -49,6 +49,22 @@ assert not ui.pending_target(arm) and ui.payload(arm)[0]==original
 addon.begin_export=original_begin
 print('PASS repeated Continue, auto-fill, selected-character isolation',flush=True)
 
+# Source shoulder and arm branches need not share KK/VRM's strict hierarchy.
+# Real RNA selection + Continue must accept the parallel branch, including a
+# retry that only fixes one red upper-arm slot.
+bpy.context.view_layer.objects.active=arm
+bpy.ops.object.mode_set(mode='EDIT')
+for side in ('L','R'):arm.data.edit_bones['cf_j_arm00_'+side].parent=arm.data.edit_bones['cf_j_spine01']
+bpy.ops.object.mode_set(mode='OBJECT')
+assert ui.require(arm)['complete']
+state.entries['cf_j_arm00_L'].bone_name='cf_j_thigh00_L'
+assert 'cf_j_arm00_L' in ui.resolve(arm)['errors']
+state.entries['cf_j_arm00_L'].bone_name='cf_j_arm00_L'
+state.entries['cf_j_hand_L'].bone_name=''
+bpy.ops.pmx2kk_scene.bind_bones('EXEC_DEFAULT',armature_name=arm.name)
+assert ui.require(arm)['complete'] and ui.payload(arm)[0]==original
+print('PASS source parallel arm branches and manual retry',flush=True)
+
 # Structured asynchronous errors surface only the unresolved source bones.
 ui.receive(arm,[dict(source='cf_j_head',message='backend skin test')],'/tmp/test.zipmod')
 assert ui.resolve(arm)['aux_errors']=={'cf_j_head':'请选择该骨骼跟随的身体部位'}

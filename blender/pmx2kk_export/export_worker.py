@@ -17,6 +17,8 @@ from common import read_json,write_json,sha256,dependency_errors,VERSION
 def publish_pair(files, target):
     """Exclusive links prevent accidental overwrite; rollback an incomplete pair."""
     destinations=[target.with_suffix('.zipmod'),target.with_suffix('.png')]
+    if len(files)==4:destinations+=[target.with_name(target.stem+'-KKBody.zipmod'),target.with_name(target.stem+'-KKBody.png')]
+    if len(files)!=len(destinations):raise ValueError('输出文件数量不完整')
     for path in destinations:
         if path.exists():raise ValueError('输出已存在，请换一个名称：'+str(path))
     created=[]
@@ -64,7 +66,7 @@ def run(request_path):
                name=data['name'],identity=dict(key=key,guid='local.pmx2kk.blender.'+key,source_sha256='',
                ids={n:100000+int(digest[i:i+6],16) for n,i in [('hair',0),('outfit',6),('face',12),('iris_l',18),('iris_r',24)]}),
                materials={},bone_overrides=data['bone_overrides'],confirmed=True,
-               settings=dict(height_mode=data['height_mode'],face_skin_match=data['face_skin_match'],proportion_mode='AUTO',fit_environment=cfg['fit_environment'],
+               settings=dict(height_mode=data['height_mode'],face_skin_match=False,optional_body=bool(data.get('optional_body',True)),proportion_mode='AUTO',fit_environment=cfg['fit_environment'],
                face_mode='SOURCE',eye_refine=True,import_scale=1.,body_width=1.,face_strength=1.,hair_scale=1.,hair_offset=[0,0,0],hood_cut=1.,
                hair_physics=data['hair_physics'],damping=.55,stiffness=.85,elasticity=.35,inertia=.8,outline=0.,simplify_large_meshes=False))
         status('preparing','正在读取当前场景、贴图和形态键',job=str(job),progress=.05)
@@ -103,7 +105,7 @@ def run(request_path):
                       job=str(job),warnings=automation['warnings'],game_verified=True,
                       verification_scope='native resource loading and geometry; manual pose acceptance still required')
         write_json(task/'delivery.json',delivery)
-        status('complete','已导出原生人物卡与 zipmod（无需 PMX2KK DLL）',job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=None,warnings=automation['warnings'])
+        status('complete','已导出原始模型'+('及可选 KK 身体包' if len(destinations)==4 else '')+'（无需 PMX2KK DLL）',job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=None,warnings=automation['warnings'])
     except Exception as exc:
         from bone_binding import BindingRequired
         if isinstance(exc,BindingRequired):status('needs_binding',str(exc),binding_issues=exc.issues,traceback=traceback.format_exc())

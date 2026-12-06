@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,3),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,4),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -102,6 +102,7 @@ class KKExpression(bpy.types.PropertyGroup):
 class KKCharacter(bpy.types.PropertyGroup):
     display_name:StringProperty(name='角色名称')
     face_skin_match:BoolProperty(name='面部肤色对齐身体',default=False)
+    optional_body:BoolProperty(name='附带可选 KK 身体包',description='单独生成身体 zipmod 和示例卡；主卡仅显示原始 PMX 网格',default=True)
     height_mode:EnumProperty(name='身高',items=[('SOURCE','保留模型身高','按当前模型尺寸求解'),('NORMALIZED','统一 KK 基准','统一高度')],default='SOURCE')
     hair_physics:EnumProperty(name='配饰物理',items=[('AUTO','从当前物理骨链转换','衣装跟随 KK 身体，头发和配饰使用当前 MMD 物理链'),('STATIC','仅跟随身体','关闭独立头发和小配饰摆动')],default='AUTO')
     advanced:BoolProperty(name='高级设置',default=False)
@@ -201,7 +202,7 @@ def begin_export(context,target,arm=None):
     if errors:raise ValueError('；'.join(errors))
     target=Path(target).resolve().with_suffix('.zipmod')
     if not target.parent.is_dir():raise ValueError('请选择已存在的输出文件夹')
-    if target.exists() or target.with_suffix('.png').exists():raise ValueError('同名人物卡或 zipmod 已存在，请换一个导出名称')
+    if any(p.exists() for p in (target,target.with_suffix('.png'),target.with_name(target.stem+'-KKBody.zipmod'),target.with_name(target.stem+'-KKBody.png'))):raise ValueError('同名人物卡或 zipmod 已存在，请换一个导出名称')
     arm=arm or find_armature(context)
     binding_ui.require(arm)
     task=target.parent/'.pmx2kk-work'/('export-'+time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8])
@@ -239,7 +240,7 @@ class KK_OT_export(bpy.types.Operator,ExportHelper):
         except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
     def draw(self,context):
         self.layout.label(text='导出当前角色；源场景与原 PMX 保持不变。')
-        self.layout.label(text='完成后在同一目录生成 .zipmod 与 .png。')
+        self.layout.label(text='生成原始模型 .zipmod 与 .png；可附带独立 KKBody 包。')
     def execute(self,context):
         try:
             begin_export(context,self.filepath)
@@ -310,7 +311,8 @@ class KK_PT_main(bpy.types.Panel):
         if not arm:return
         l.prop(s,'advanced',icon='TRIA_DOWN' if s.advanced else 'TRIA_RIGHT')
         if not s.advanced:return
-        l.prop(s,'height_mode');l.prop(s,'face_skin_match');l.prop(s,'hair_physics');l.prop(s,'include_hidden')
+        l.prop(s,'height_mode');l.prop(s,'hair_physics');l.prop(s,'optional_body');l.prop(s,'include_hidden')
+        l.label(text='头模保持独立；连接与配色只写入可选身体包')
         mat=context.object.active_material if context.object and context.object.type=='MESH' else None
         if mat:
             box=l.box();box.label(text='当前材质：'+mat.name);box.prop(mat,'pmx2kk_role')

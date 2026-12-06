@@ -6,7 +6,7 @@ from core import map_bones
 def frame(a,b,torso=False):
  axis=np.asarray(b)-a;axis/=np.linalg.norm(axis);u=np.array([1.,0,0]) if torso or abs(axis[1])>.8 else np.array([0.,1,0]);u-=axis*np.dot(u,axis);u/=np.linalg.norm(u);v=np.cross(axis,u);return axis,u,v
 
-def section(vertices,triangles,center,axis,u,v,tolerance=2e-6):
+def section(vertices,triangles,center,axis,u,v,tolerance=2e-6,envelope=False):
  if len(triangles)==0:return None
  q=vertices[triangles];distance=(q-center)@axis;crossing=(distance.min(1)<-tolerance)&(distance.max(1)>tolerance);q=q[crossing];distance=distance[crossing]
  segments=[]
@@ -42,7 +42,11 @@ def section(vertices,triangles,center,axis,u,v,tolerance=2e-6):
   loops.append(dict(area=area,inside=inside,centroid=centroid,extent=extent,polygon=polygon))
  candidates=[r for r in loops if r['inside']]
  if not candidates:return None
- chosen=min(candidates,key=lambda r:r['area']);return dict(width=float(chosen['extent'][0]),depth=float(chosen['extent'][1]),area=float(chosen['area']),center=chosen['centroid'].tolist(),loop_count=len(loops),method='smallest closed cross-section containing anatomical axis')
+ # An outfit is only an upper bound. Its innermost loop may be an overlapping
+ # boot lining, folded hem or decoration, not the anatomical surface. Selecting
+ # that loop can collapse an entire limb to fit a small interior cutout.
+ chosen=(max if envelope else min)(candidates,key=lambda r:r['area'])
+ return dict(width=float(chosen['extent'][0]),depth=float(chosen['extent'][1]),area=float(chosen['area']),center=chosen['centroid'].tolist(),loop_count=len(loops),containing_loops=len(candidates),method=('outermost clothing envelope' if envelope else 'smallest closed cross-section')+' containing anatomical axis')
 
 def source_geometry(recipe,report):
  if recipe.get('source_kind')=='BLENDER_SCENE':
@@ -88,7 +92,7 @@ def measure_source(geometry):
  for item in definitions(geometry['points']):
   axis,u,w=frame(item['a'],item['b'],item['torso']);center=item['a']+(item['b']-item['a'])*item['fraction'];strength=np.array([sum(row.get(n,0.) for n in item['bones']) for row in weights]);mask=strength[tri].mean(1)>.4;result=None;kind=None
   for ids,kind in [(geometry['skin_triangles'],'skin material'),(geometry['proxy_triangles'],'body material proxy'),(geometry['body_triangles'],'clothed envelope')]:
-   result=section(v,tri[ids[mask[ids]]],center,axis,u,w)
+   result=section(v,tri[ids[mask[ids]]],center,axis,u,w,envelope=kind=='clothed envelope')
    if result:break
   results.append(dict(name=item['name'],geometry=result,evidence=kind if result else 'missing closed section',fraction=item['fraction'],bones=item['bones'],torso=item['torso']))
  return results

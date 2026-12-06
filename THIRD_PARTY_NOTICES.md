@@ -8,7 +8,7 @@ for this release. Upstream: <https://github.com/msgpack/msgpack-python>.
 
 Blender, mmd_tools, SB3Utility and Koikatsu are separately obtained. The setup
 wizard downloads the pinned SB3Utility archive from its author's release;
-SB3Utility binaries and game assets are not redistributed by this project.
+SB3Utility binaries and proprietary game assemblies are not redistributed by this project. See the body-template exception below for mesh data included in 0.5.4.
 
 Version 0.5.2 adds the official KKS variants of the same public dependency
 projects. Exact binary hashes are in `setup/dependencies-kks.lock.json`; the
@@ -77,6 +77,14 @@ tpk_ar has no upstream wheel for the pinned release: its unchanged pure Python
 files are packaged from the verified PyPI sdist; the source archive, source hash
 and packaging provenance are supplied. Python library licenses remain their own
 (MIT/BSD/Apache-2.0/HPND as stated in each distribution's license files).
-No Koikatsu meshes, textures, cards, proprietary assemblies or author character
-snapshots are included in the Blender plugin. They are measured locally from the
-user's own game during setup and export.
+The selected game's calibration, stock resources and material templates are measured locally during setup/export. No player character snapshots, textures, cards or proprietary game assemblies are included in the Blender plugin. The authored body-template data added in 0.5.4 is described below.
+
+Version 0.5.4 includes a derived mesh-data template from SAC Roastie 2 by SAC,
+original pack `[SAC] Uncensor Selector Pack v0.9.2.zipmod` (manifest version
+0.9.1), resource `chara/oo_base_sacroastie2.unity3d`. Provenance and exact hashes
+are in `blender/pmx2kk_export/engine/native_bake/templates/sac_roastie2.json`.
+The NPZ contains mesh geometry, UV/auxiliary channels, bind poses and weights;
+it is not the complete zipmod and includes no textures or BP code. Each export
+fits this data to the measured body. It remains third-party model content:
+the repository code license does not relicense it or grant rights to the
+underlying character/game assets. No new runtime BP dependency is introduced.

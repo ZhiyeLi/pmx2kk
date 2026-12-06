@@ -112,22 +112,17 @@ def prepare(parts,recipe,head,job):
     if not np.any(weights[:,0]) or not np.any(weights[:,1]):raise ValueError('未识别到左右眼球蒙皮；请核对 PMX 眼骨命名')
     # Preserve neutral/source endpoints for independent post-build runtime audit.
     np.savez_compressed(job/'source-head-reference.npz',vertices=vertices@U.T,triangles=np.array(faces)[:,::-1],deltas=deltas@U.T,eye_weights=weights,uv=uv)
-    source_neck_delta=np.array(skin.desired)-vertices
-    vertices=np.array(skin.desired)
+    # Keep the complete authored head/neck in the common head frame. Inverse
+    # skinning below compensates the rig without moving source neck vertices.
     from source_occlusion import correct
+    authored_deltas=deltas.copy()
     unity_deltas=deltas@U.T
     pivots=[U@eyes[side] for side in ['L','R']]
     occlusion=correct(vertices@U.T,unity_deltas,np.array(faces)[:,::-1],weights,pivots,names,interface['gaze_test_envelope_degrees'])
     deltas=unity_deltas@U
     np.savez_compressed(job/'source-head-adapted.npz',vertices=vertices@U.T,deltas=unity_deltas,eye_weights=weights)
     write_json(job/'source-head-occlusion.json',occlusion)
-    seam=read_json(job/'body-seam.json')
-    neutral_world=np.c_[vertices@U.T,np.ones(len(vertices))]@skin.anchor.T
-    boundary=np.array(seam['boundary']);distance=np.full(len(vertices),np.inf)
-    for point in boundary:distance=np.minimum(distance,np.linalg.norm(neutral_world[:,:3]-point,axis=1))
-    fade=np.clip(distance/(seam['upper']-seam['seam_y']),0,1);fade=1-fade*fade*(3-2*fade)
-    allowed=np.concatenate([np.full(part['vertices'],part['role']=='FACE') for part in evidence])
-    color_weights=fade*allowed
+    _,authored_deltas,_=skin.prebind(vertices,authored_deltas,normals)
     vertices,deltas,normals=skin.prebind(vertices,deltas,normals)
     binds.update({k:v.tolist() for k,v in skin.binds.items()})
     # Slot zero is owned and replaced by KK skin customization. Give it an
@@ -138,12 +133,24 @@ def prepare(parts,recipe,head,job):
     vertices=np.concatenate([dummy,vertices]);uv=np.concatenate([np.zeros((3,2)),uv])
     normals=[(0.,-1.,0.)]*3+normals;weights=np.concatenate([np.zeros((3,2)),weights])
     deltas=np.concatenate([np.zeros((len(names),3,3)),deltas],axis=1)
+    authored_deltas=np.concatenate([np.zeros((len(names),3,3)),authored_deltas],axis=1)
     faces=[[0,1,2]]+(np.array(faces)+3).tolist();poly_mats=[0]+[m+1 for m in poly_mats]
     placeholder=bpy.data.materials.new('pmx2kk_native_face_slot')
     materials.insert(0,dict(name=placeholder.name,path=materials[0]['path']))
     biases=[0.,0.]
     for op,cl in set(zip(interface['eye_open'],interface['eye_close'])):
-        if op!=cl:deltas[op]=(deltas[op]-(1-interface['eye_max_open'])*deltas[cl])/interface['eye_max_open']
+        if op!=cl:deltas[op]=(deltas[op]-(1-interface['eye_max_open'])*authored_deltas[cl])/interface['eye_max_open']
+    original=authored_deltas.copy()
+    for op,cl in set(zip(interface['eye_open'],interface['eye_close'])):
+        if op!=cl:authored_deltas[op]=(original[op]-(1-interface['eye_max_open'])*original[cl])/interface['eye_max_open']
+    from eye_progression import frames as eye_frames
+    progressive=eye_frames(authored_deltas@U.T,deltas@U.T,weights,names,occlusion,interface)
+    frame_arrays={}
+    for index,name in enumerate(names):
+        if name in progressive:
+            frame_arrays['weights_'+str(index)]=[w for w,d in progressive[name]]
+            frame_arrays['deltas_'+str(index)]=np.asarray([d for w,d in progressive[name]],dtype='<f4')
+    np.savez_compressed(job/'source-eye-frames.npz',**frame_arrays)
     from source_shapes import write as write_shapes
     write_shapes(job/'source-head-shapes.bin',vertices@U.T,deltas@U.T,uv,[3]+[p['vertices'] for p in evidence])
     armdata=bpy.data.armatures.new('PMX source face rig');arm=bpy.data.objects.new('PMX source face rig',armdata);bpy.context.collection.objects.link(arm);bpy.ops.object.select_all(action='DESELECT');arm.select_set(True);bpy.context.view_layer.objects.active=arm;bpy.ops.object.mode_set(mode='EDIT')
@@ -173,8 +180,8 @@ def prepare(parts,recipe,head,job):
     # through source-head-build.json, independently of the FBX armature.
     export(obj,arm,job/'face.fbx',bake_space_transform=True)
     for name,matrix in skin.matrices.items():arm.pose.bones[name].matrix=Matrix(matrix)@arm.pose.bones[name].bone.matrix_local
-    write_json(job/'source-head-color.json',[dict(position=v.tolist(),weight=float(w)) for v,w in zip(vertices@U.T,np.r_[np.zeros(3),color_weights]) if w>1e-6])
-    data=dict(schema=1,method='authored PMX geometry and morphs / native KK FaceBlendShape',materials=materials,shapes=names,binds=binds,vertices=len(vertices),eye_max_open=interface['eye_max_open'],parts=evidence,source_sha256=recipe['identity']['source_sha256'],interface_sha256=fingerprint(INTERFACE),calibration=str(envpath),normalization=head['report'],body_changed=False,eye_abmx_modifiers=eye_modifiers,iris_depth_bias=biases,internal_placeholder_vertices=3,occlusion=occlusion,tongue=tongue,mouth=mouth,skin=skin.evidence(),neck_rest_adjustment_max=float(np.linalg.norm(source_neck_delta,axis=1).max()))
+    write_json(job/'source-head-color.json',[])
+    data=dict(schema=1,method='authored PMX geometry and morphs / native KK FaceBlendShape',materials=materials,shapes=names,binds=binds,vertices=len(vertices),eye_max_open=interface['eye_max_open'],parts=evidence,source_sha256=recipe['identity']['source_sha256'],interface_sha256=fingerprint(INTERFACE),calibration=str(envpath),normalization=head['report'],body_changed=False,eye_abmx_modifiers=eye_modifiers,iris_depth_bias=biases,internal_placeholder_vertices=3,occlusion=occlusion,tongue=tongue,mouth=mouth,skin=skin.evidence(),neck_rest_adjustment_max=0.,head_preservation='SOURCE_HEAD_UNMODIFIED',neck_patch_vertices=0,texture_gradient=False)
     write_json(job/'source-head-build.json',data)
     write_json(job/'auto-face.json',dict(mode='SOURCE',implementation_sha256=implementation_signature('SOURCE'),recipe_sha256=recipe_signature(recipe),method=data['method'],source_sha256=recipe['identity']['source_sha256'],target_sha256=fingerprint(job/'face-target.json'),environment=str(envpath),face=[.5]*52,extra=[],abmx_modifiers=eye_modifiers,landmark_evidence=dict(source_eye_pivots='current PMX eye bones transformed by the shared head normalization'),before_rmse=None,predicted_rmse=None))
     return obj,arm,data

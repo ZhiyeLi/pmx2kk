@@ -1,10 +1,11 @@
-"""Write the face, including its expression-bearing collar, without new scripts."""
+"""Write only the authored face and neck, with lossless source albedo."""
 import sys,json,zipfile,zlib
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from . import mesh_payload as mp
 import UnityPy
+from UnityPy.enums import TextureFormat
 def write(base,source_mod):
  B=Path(base)
  spec=json.loads((B/'assets/assets.json').read_text());item=next(x for x in spec['items'] if x['kind']=='face');key=spec['key']
@@ -44,13 +45,8 @@ def write(base,source_mod):
   submeshes.append(dict(firstByte=offset,indexCount=len(tri),topology=0,firstVertex=minimum,vertexCount=maximum-minimum+1,localAABB=bounds))
   index_buffer.append(np.asarray(tri,dtype='<u2').tobytes());offset+=len(tri)*2
  mt['m_SubMeshes']=submeshes;mt['m_IndexBuffer']=b''.join(index_buffer)
- old_channels={c['name']:c for c in mt['m_Shapes']['channels']};vertices=[];shapes=[];channels=[];weights=[]
- for i,(name,weight,delta) in enumerate(m['shapes']):
-  channel=dict(old_channels.get(name,dict(name=name,nameHash=zlib.crc32(name.encode()))) if modern else old_channels[name]);channel.update(frameIndex=i,frameCount=1);channels.append(channel);weights.append(float(weight))
-  start=len(vertices)
-  for vi in np.flatnonzero(np.sum(delta*delta,axis=1)>1e-18):vertices.append(dict(index=int(vi),vertex=xyz(delta[vi]),normal=xyz([0,0,0]),tangent=xyz([0,0,0])))
-  shapes.append(dict(firstVertex=start,vertexCount=len(vertices)-start,hasNormals=False,hasTangents=False))
- mt['m_Shapes'].update(vertices=vertices,shapes=shapes,channels=channels,fullWeights=weights)
+ from .blend_shapes import serialize
+ serialize(mt,m)
  if modern:
   from .modern_mesh import geometry
   mt.pop('m_Skin',None);geometry(mt,rt,m,item['bones'])
@@ -58,5 +54,8 @@ def write(base,source_mod):
  for i,material in enumerate(renderer.read().m_Materials):
   for name,slot in material.read().m_SavedProperties.m_TexEnvs:
    if name=='_MainTex' and item['textures'][i]:
-    texture=slot.m_Texture.read();texture.image=Image.open(item['textures'][i]);texture.save()
+    texture=slot.m_Texture.read()
+    with Image.open(item['textures'][i]) as image:
+     texture.set_image(image.convert('RGBA'),target_format=TextureFormat.RGBA32)
+    texture.save()
  out=Path(spec['bundle'])/'face.unity3d';out.write_bytes(env.file.save());print(out)

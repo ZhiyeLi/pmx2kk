@@ -28,7 +28,7 @@ def powershell(script, log_path, *args):
     command([executable, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, *args], log_path)
 
 
-def capture(workspace, label, card, mod, runtime=None, verify=False, regression=False, editing=False):
+def capture(workspace, label, card, mod, runtime=None, verify=False, regression=False, editing=False, extra_mods=(), body_mode='', switch_body_guid='', eye_regression=False):
     from owned_player import record_player, recover_player, single_instance_error, event
     workspace = Path(workspace)
     game = (workspace / 'calibration-game').resolve()
@@ -37,12 +37,14 @@ def capture(workspace, label, card, mod, runtime=None, verify=False, regression=
     recover_player(workspace)
     shutil.copy2(card, output / 'Character.png')
     shutil.copy2(mod, game / 'mods/bake-input.zipmod')
+    for old in (game/'mods').glob('bake-extra-*.zipmod'):old.unlink()
+    for i,extra in enumerate(extra_mods):shutil.copy2(extra,game/('mods/bake-extra-%d.zipmod'%i))
     bridge = game / 'BepInEx/plugins/PMX2KK.SourceHeadBridge.dll'
     if runtime:
         shutil.copy2(runtime, bridge)
     elif bridge.exists():
         bridge.unlink()
-    write_json(output / 'request.json', dict(card=str(output / 'Character.png'), reference=bool(runtime), verify=verify, regression=regression, editing=editing))
+    write_json(output / 'request.json', dict(card=str(output / 'Character.png'), reference=bool(runtime), verify=verify, regression=regression, editing=editing,bodyMode=body_mode,switchBodyGUID=switch_body_guid,eyeRegression=eye_regression))
     result = dict(card_sha256=sha256(card), mod_sha256=sha256(mod), reference=bool(runtime))
     env = dict(os.environ, PMX2KK_BAKE_ROOT=str(output))
     for key in ('PMX2KK_SETUP_OUTPUT', 'PMX2KK_AUDIT_ROOT'):
@@ -145,14 +147,16 @@ def bake(recipe, job, config, status):
         from .face import write as write_face
         from .colliders import fit
         from .package import package
-        status('baking', '正在烘焙动态接缝、表情和碰撞配置', job=str(job), progress=.93)
-        prepare(workspace, original_mod, reference, standard)
+        status('baking', '正在保留原始头颈并烘焙表情与碰撞配置', job=str(job), progress=.93)
+        prepare(workspace, original_mod, reference, standard,Path(job)/'source-head-build.json',game)
         if detect(config['game'])['kind']=='KKS':
             from .modern_assets import write as write_modern_assets
             write_modern_assets(workspace,game,implant_template())
         else:
             powershell(HERE / 'build_assets.ps1', workspace / 'build-assets.log', '-Workspace', workspace,
                        '-Game', game, '-Sb3', config['sb3'], '-ImplantTemplate', implant_template())
+        from .body_attributes import restore_bundle
+        restore_bundle(workspace)
         write_face(workspace, original_mod)
         fit(workspace, standard, reference)
         from .editing import write as expose_editing
@@ -162,6 +166,21 @@ def bake(recipe, job, config, status):
         verified = capture(workspace, 'verified', outputs[1], outputs[0], verify=True)
         from .validation import validate
         evidence = validate(workspace, reference, standard, verified)
+        status('baking','正在恢复原始头颈面并生成独立身体包、皮肤配色与颈部连接',job=str(job),progress=.97)
+        from .optional_body import generate
+        from .optional_validation import validate as validate_optional
+        optional_dir=workspace/'optional-output'
+        with_body=bool(recipe['settings'].get('optional_body',True))
+        optional=generate(workspace,Path(job),optional_dir,with_body=with_body,game=game)
+        source_mod=optional_dir/'Character.zipmod';source_card=optional_dir/'Character.png'
+        source_verified=capture(workspace,'source-only-verified',source_card,source_mod,verify=True,body_mode='source')
+        outputs=[source_mod,source_card];body_verified=None
+        if with_body:
+            body_mod=optional_dir/'Character-KKBody.zipmod';body_card=optional_dir/'Character-KKBody.png'
+            body_verified=capture(workspace,'optional-body-verified',body_card,source_mod,verify=True,body_mode='optional',extra_mods=[body_mod],switch_body_guid=optional['source_guid'])
+            outputs+=[body_mod,body_card]
+        optional['verification']=validate_optional(verified,source_verified,body_verified,optional)
+        evidence['optional_body']=optional
         write_json(workspace / 'validation.json', evidence)
         return [report_workspace/p.relative_to(workspace) for p in outputs], evidence
     finally:
