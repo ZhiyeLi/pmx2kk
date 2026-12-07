@@ -255,6 +255,7 @@ def prepare(directory, job, recipe):
                     image.alpha_mode=source_image.alpha_mode
                     from texture_color import tint_pixels
                     pixels=tint_pixels(pixels,spec['color'],source_image.colorspace_settings.name,source_image.is_float)
+                    if not spec.get('texture_alpha',True):pixels[:,3]=1.
                     image.pixels.foreach_set(pixels.ravel())
                     path = str(texture_dir/(key+'.png'))
                     image.filepath_raw=path; image.file_format='PNG'; image.save(); image.pack()

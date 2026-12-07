@@ -7,29 +7,7 @@ sys.path.insert(0,str(HERE))
 from common import write_json,read_json,launch_owned_process,stop_process,release_process_job
 from process_guard import SetupGate
 from owned_player import record_player,recover_player,single_instance_error,event
-
-def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-def download(row,path):
-    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
-    if path.is_file() and sha(path)==row['sha256']:return path
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(row['url'],headers={'User-Agent':'PMX2KK-Setup/0.5.4'}),timeout=30) as response:data=response.read()
-            if hashlib.sha256(data).hexdigest()!=row['sha256']:raise ValueError('Download checksum mismatch: '+row['name'])
-            temporary=path.with_suffix(path.suffix+'.partial');temporary.write_bytes(data);temporary.replace(path);return path
-        except Exception:
-            if attempt==3:raise
-            time.sleep(1)
-
-def extract(path,destination):
-    destination=Path(destination).resolve()
-    with zipfile.ZipFile(path) as archive:
-        for entry in archive.infolist():
-            target=(destination/entry.filename).resolve()
-            if not target.is_relative_to(destination):raise ValueError('Archive path escapes destination')
-            if (entry.external_attr>>16)&0o170000==0o120000:raise ValueError('Archive symlink refused')
-        archive.extractall(destination)
+from resource_store import sha,download,extract,obtain
 
 def measure_player(shadow,workspace,measurements,executable,label,marker,child_env,status,timeout=1200,exit_timeout=15):
     """A completed marker is data readiness, never proof that Unity exited."""
@@ -90,25 +68,35 @@ def run(request_path):
         gate=SetupGate()
         gate.acquire(lambda message:status('waiting',message))
         recover_player(workspace)
-        status('dependencies','正在准备固定版本依赖（首次需要联网）')
+        status('dependencies','正在全量校验并重新部署当前版本依赖')
+        force=bool(request.get('force_refresh',False))
+        notify=lambda message:status('dependencies',message)
+        checks=[]
         dep=workspace/'dependencies';dep.mkdir(exist_ok=True)
         rows=read_json(HERE/profile['lock'])
         sb3=workspace/'SB3Utility';sb3.mkdir(exist_ok=True)
         for row in rows:
             bundled=HERE/'packages'/row['name'];path=Path(request.get('download_cache',workspace/'downloads'))/row['name']
-            if bundled.is_file():
-                if sha(bundled)!=row['sha256']:raise ValueError('Bundled dependency checksum mismatch')
-                path=bundled
-            else:download(row,path)
+            path=obtain(row,bundled,path.parent,force=force,notify=notify)
+            checks.append(dict(name=row['name'],path=str(path),sha256=sha(path)))
             if row['id']=='sb3':
-                decoder=HERE/'packages/7zr.exe'
-                if sha(decoder)!='256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282':raise ValueError('Archive decoder checksum mismatch')
+                decoder_row=dict(name='7zr.exe',url='https://www.7-zip.org/a/7zr.exe',sha256='256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282')
+                decoder=obtain(decoder_row,HERE/'packages/7zr.exe',force=force,notify=notify)
+                checks.append(dict(name='7zr.exe',path=str(decoder),sha256=sha(decoder)))
                 command([decoder,'x',path,'-o'+str(sb3),'-y'],'extract-sb3')
+                command([decoder,'l','-slt',path],'sb3-contents')
+                from dependency_checks import verify_7z
+                verify_7z(workspace/'sb3-contents.log',sb3)
             elif row['id']=='litjson':
                 with zipfile.ZipFile(path) as z:
                     target=dep/'BepInEx/plugins/LitJSON.dll';target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(z.read('lib/net20/LitJSON.dll'))
             else:extract(path,dep)
-        status('preparing','正在创建隔离校准环境；不载入已有卡或 mod')
+        from dependencies import python_dependencies,public_delivery,implant_template
+        libraries=python_dependencies(workspace,force=force,notify=notify)
+        implant=implant_template(force=force,notify=notify)
+        checks.append(dict(name=implant.name,path=str(implant),sha256=sha(implant)))
+        write_json(workspace/'dependency-checks.json',dict(schema=1,force_refresh=force,retries=3,archives=checks,python_libraries=str(libraries),python_files_verified=True,python_import_verified=True))
+        status('preparing','依赖校验完成，正在创建新的隔离校准环境')
         powershell(HERE/'prepare_game.ps1','-Game',game,'-Workspace',workspace,'-Dependencies',dep)
         shadow=workspace/'calibration-game';measurements=workspace/'measurements';measurements.mkdir(exist_ok=True)
         # Unity 2019's Addressables can reduce a too-long StreamingAssets path
@@ -132,11 +120,11 @@ def run(request_path):
             if path.exists():path.unlink()
         from finalize import finalize
         config=finalize(shadow,workspace,sb3)
-        from dependencies import python_dependencies,public_delivery
-        python_dependencies(workspace)
         delivery=public_delivery(workspace,dep,profile['kind'])
+        from dependency_checks import write_receipt
+        write_receipt(workspace,config)
         # The diagnostic plugin stays only in the private shadow, never in delivery.
-        status('complete','转换环境已生成；公共依赖已放入对应游戏依赖目录，新卡无需 PMX2KK DLL',config=config,runtime_folder=str(delivery))
+        status('complete','环境配置完成：全部依赖已校验并重新部署，游戏校准通过',config=config,runtime_folder=str(delivery))
     except Exception as exc:
         status('error',str(exc),traceback=traceback.format_exc());raise
     finally:

@@ -67,6 +67,7 @@ def material_spec(mat):
     node = None
     color = list(mat.diffuse_color)
     alpha = color[3]
+    texture_alpha = False
     uv_map = ''
     if bs:
         node = simple_image(bs.inputs['Base Color'])
@@ -79,6 +80,7 @@ def material_spec(mat):
             raise ValueError(mat.name + '：独立 Alpha 贴图需先合并到基础贴图 Alpha 通道')
         color = list(bs.inputs['Base Color'].default_value) if not node else [1.,1.,1.,1.]
         alpha = float(bs.inputs['Alpha'].default_value) if not alpha_node else 1.
+        texture_alpha = alpha_node is not None
     else:
         shader = surface if surface and surface.type=='GROUP' and surface.node_tree and surface.name=='mmd_shader' and all(k in surface.inputs for k in ('Diffuse Color','Base Tex','Base Alpha','Alpha')) else None
         if shader:
@@ -91,6 +93,13 @@ def material_spec(mat):
                 color = list(shader.inputs['Diffuse Color'].default_value)
             if 'Alpha' in shader.inputs:
                 alpha = float(shader.inputs['Alpha'].default_value)
+            if node:
+                linked_alpha=shader.inputs['Base Alpha'].links
+                alpha_node=linked_alpha[0].from_node if linked_alpha else None
+                if alpha_node and (alpha_node!=node or linked_alpha[0].from_socket.name!='Alpha'):
+                    raise ValueError(mat.name+'：请将 MMD 基础透明度烘焙到同一图像 Alpha 通道')
+                texture_alpha=alpha_node is not None
+                if not texture_alpha:alpha*=float(shader.inputs['Base Alpha'].default_value)
         elif mat.use_nodes:
             raise ValueError(mat.name + '：请选择 MMD 材质或 Principled BSDF 基础颜色贴图；复杂着色器需先烘焙')
     if node:
@@ -107,7 +116,7 @@ def material_spec(mat):
         image = None
     original = getattr(getattr(mat, 'mmd_material', None), 'name_j', '') or mat.name
     return dict(name=original, role=getattr(mat, 'pmx2kk_role', 'AUTO'), image=image.name if image else '',
-                color=color[:3] + [1.], opacity=alpha, uv_map=uv_map), image
+                color=color[:3] + [1.], opacity=alpha, texture_alpha=texture_alpha, uv_map=uv_map), image
 
 
 def semantic_metadata(arm, root, objects):

@@ -33,9 +33,12 @@ def identity(game):
                 game=os.path.normcase(str(game)), files=rows)
 
 
-def select_workspace(root, game):
+def select_workspace(root, game, fresh=False):
     record = identity(game)
     key = hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()[:24]
+    if fresh:
+        import uuid
+        key+='-'+uuid.uuid4().hex[:8]
     workspace = Path(root) / 'instances' / key
     workspace.mkdir(parents=True, exist_ok=True)
     manifest = workspace / 'installation.json'

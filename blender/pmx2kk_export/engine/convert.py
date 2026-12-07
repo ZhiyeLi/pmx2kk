@@ -305,8 +305,8 @@ def convert(r,job,stage):
         elif image is not None and not image.has_data:
             raise ValueError('贴图丢失：'+str(texture))
         if image is None:
-            image=bpy.data.images.new('solid_'+key,4,4);image.generated_color=tuple(mat.diffuse_color)
-        # The KK item shader uses a fixed alpha test. Adapt only export copies.
+            image=bpy.data.images.new('solid_'+key,4,4,alpha=True);image.generated_color=tuple(mat.diffuse_color[:3])+(1.,)
+        # Keep authored coverage; native baking chooses blend or cutout per material.
         _=image.pixels[0]
         from texture_alpha import prepare as prepare_alpha
         image,alpha_report=prepare_alpha(image,next(m['opacity'] for m in report['materials'] if m['id']==key))

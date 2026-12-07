@@ -11,7 +11,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 sys.path.insert(1,str(HERE/'engine'))
-from common import read_json,write_json,sha256,dependency_errors,VERSION
+from common import read_json,write_json,sha256,dependency_errors,environment_dependency_errors,VERSION
 
 
 def publish_pair(files, target):
@@ -52,7 +52,7 @@ def run(request_path):
     sys.addaudithook(audit)
     try:
         if bpy.app.version[:2]!=(4,5):raise ValueError('此版本支持 Blender 4.5 LTS；请使用经过验证的版本')
-        errors=dependency_errors(request['config'])
+        errors=dependency_errors(request['config'])+environment_dependency_errors(request['config'])
         if errors:raise ValueError('；'.join(errors))
         for relative,digest in request['input_hashes'].items():
             if sha256(task/'input'/relative)!=digest:raise ValueError('导出快照已损坏：'+relative)

@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,4),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,5),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -86,11 +86,11 @@ class KKPreferences(bpy.types.AddonPreferences):
         setup_ui.draw(l)
         l.operator('pmx2kk_scene.load_environment',text='高级：载入已有环境',icon='FILE_FOLDER')
         errors=dependency_errors(configuration(context))
-        l.label(text='转换环境就绪' if not errors else '请点击首次配置，选择自己的 KK 目录',icon='CHECKMARK' if not errors else 'ERROR')
+        l.label(text='转换环境就绪' if not errors else '请点击环境配置，选择自己的 KK / KKS 目录',icon='CHECKMARK' if not errors else 'ERROR')
         l.prop(self,'show_paths')
         if self.show_paths:
             for key in CONFIG_KEYS:l.prop(self,key)
-        l.label(text='环境设置仅需配置一次。PMX 导入使用 MMD Tools。')
+        l.label(text='环境重配置会全量检查并重新部署依赖。PMX 导入使用 MMD Tools。')
 
 
 class KKExpression(bpy.types.PropertyGroup):

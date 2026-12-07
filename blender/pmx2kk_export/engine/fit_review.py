@@ -24,7 +24,7 @@ def write_review(job):
  if 'physics' in result:lines+=['',VERSION+' 自动接合与物理：',f"接缝源边界 {result['neck_stitching']['source_boundary_vertices']} 点；当前源模型动态链 {result['physics']['chains']} 条。",'仅躯干部位追加 KK 胸/臀物理，手指、肢体和颈部保留源映射权重；头发及配饰链由当前 PMX 骨架/刚体提取，再使用 KK DynamicBone。','源头模与贴图不做接缝改写；可选身体包使用脸颊相连皮肤区域中具有像素支持的高明度肤色，渐变只施加于二次连接层；首轮恢复面直接复用源位置、UV 和材质。','仍需检查：极端姿态穿插、复杂衣裙自碰撞、没有有效源物理链的配饰、不同光照下头身材质差异。']
  if budget.get('simplified'):lines+=['','已自动减面：'+str(budget)+ '。减面会插值几何与权重，须复核手指、腋下与关节运动，不能宣称逐顶点还原。']
  lines+=['身高策略：'+str(profile.get('height_fit',{})),'肤色实验：'+str(read_json(job/'recipe.json')['settings'].get('face_skin_match',False))+'；当前导出保留面部原图；可选身体改用源皮肤主导色相的高明度颜色，仍需复核源绘制阴影和不同着色器明暗。']
- lines+=['输出贴图副本为固定裁切着色器保留非零 alpha；零 alpha 空白和源文件不变。透明混合与发光效果仍需人工检查。']
+ lines+=['衣发贴图保留原始 Alpha 并乘以材质透明度；含半透明像素的材质使用原生透明混合，二值遮罩保持裁切。复杂节点和发光效果仍需烘焙或人工检查。']
  if 'mouth' in result:
   lines+=['嘴型补全：'+result['mouth']['method'],'估算端点：'+', '.join(x['channel'] for x in result['mouth']['synthesized'] if x['status']=='estimated'),'超出当前模型尺寸限制、保留原回退的端点：'+', '.join(x['channel'] for x in result['mouth']['synthesized'] if x['status']=='rejected'),'优先源具体表情；未提供牙齿/口腔几何时不能补出其细节。估算嘴型须检查嘴唇与牙齿、侧面和舌尖接触。']
  if 'closed_eye_occlusion' in result:lines+=['闭眼遮挡：'+result['closed_eye_occlusion']['method'],'按当前眼骨与眼睑表面计算隐藏虹膜端点，再按源虹膜可见性烘焙渐进式关键帧；不改中性眼形和睑缘。眨眼中间状态与斜视组合仍需复核。']

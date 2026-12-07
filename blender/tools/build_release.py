@@ -1,7 +1,7 @@
-"""Build 0.5.4 with pinned public dependencies and no player PMX2KK DLL."""
+"""Build 0.5.5 with pinned public dependencies and no player PMX2KK DLL."""
 import argparse,hashlib,json,zipfile
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];REPO=ROOT.parent;VERSION='0.5.4'
+ROOT=Path(__file__).resolve().parents[1];REPO=ROOT.parent;VERSION='0.5.5'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def add(z,name,data):
  i=zipfile.ZipInfo(name,date_time=(2026,12,7,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;i.external_attr=0o100644<<16;z.writestr(i,data)
@@ -28,7 +28,7 @@ def main():
  with zipfile.ZipFile(addon,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
   for f in files:add(z,f.relative_to(ROOT).as_posix(),f.read_bytes())
   for name,target in [('README.txt','README.txt'),('CHANGELOG.txt','CHANGELOG.txt'),('docs/CORE-BOUNDARY.txt','CORE-BOUNDARY.txt'),('environment.example.json','environment.example.json')]:add(z,'pmx2kk_export/'+target,(ROOT/name).read_bytes())
-  add(z,'pmx2kk_export/SETUP.md',(REPO/'docs/SETUP-v0.5.4.md').read_bytes());notices(z,'pmx2kk_export/')
+  add(z,'pmx2kk_export/SETUP.md',(REPO/'docs/SETUP-v0.5.5.md').read_bytes());notices(z,'pmx2kk_export/')
  dependency_outputs=[]
  for kind,dependencies,lockname in [('KK',dependencies,'dependencies.lock.json'),('KKS',kks_dependencies,'dependencies-kks.lock.json')]:
   deps=output/f'PMX2KK-{kind}-Dependencies-{VERSION}.zip'
@@ -41,7 +41,7 @@ def main():
      for src,dst in entries:
       if dst in names:raise ValueError('Dependency archive collision: '+dst)
       names.add(dst);add(z,dst,source.read(src))
-   add(z,'README-0.5.4.txt',(f'目标游戏：{kind}；仅安装到对应游戏。\n'+'PMX2KK 0.5.4 公共依赖\n新卡仅需 PNG + zipmod 和这些标准社区插件，不含自有 PMX2KK 运行库。身体版需同时安装主 zipmod 与 -KKBody.zipmod。\n退出 KK/Studio 后安装缺少的组件；已有同名插件不要重复装入其他子目录，不要盲目降级。\n旧卡仍可能需要旧 DLL，0.5.4 不会自动删除它。KK 依赖包不能装入 KKS。\n版本、源码、许可见附带清单。\n').encode('utf8'))
+   add(z,'README-0.5.5.txt',(f'目标游戏：{kind}；仅安装到对应游戏。\n'+'PMX2KK 0.5.5 公共依赖\n新卡仅需 PNG + zipmod 和这些标准社区插件，不含自有 PMX2KK 运行库。身体版需同时安装主 zipmod 与 -KKBody.zipmod。\n退出 KK/Studio 后安装缺少的组件；已有同名插件不要重复装入其他子目录，不要盲目降级。\n旧卡仍可能需要旧 DLL，0.5.5 不会自动删除它。KK 依赖包不能装入 KKS。\n版本、源码、许可见附带清单。\n').encode('utf8'))
    add(z,'dependencies.lock.json',(setup/lockname).read_bytes())
    for f in (setup/'licenses').glob('*'):add(z,'licenses/'+f.name,f.read_bytes())
    notices(z,'')

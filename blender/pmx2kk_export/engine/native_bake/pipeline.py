@@ -159,6 +159,8 @@ def bake(recipe, job, config, status):
         restore_bundle(workspace)
         write_face(workspace, original_mod)
         fit(workspace, standard, reference)
+        from .transparency import write as write_transparency
+        write_transparency(workspace,job,game)
         from .editing import write as expose_editing
         expose_editing(workspace, game, standard)
         outputs = package(workspace)
@@ -173,6 +175,10 @@ def bake(recipe, job, config, status):
         with_body=bool(recipe['settings'].get('optional_body',True))
         optional=generate(workspace,Path(job),optional_dir,with_body=with_body,game=game)
         source_mod=optional_dir/'Character.zipmod';source_card=optional_dir/'Character.png'
+        # Source skin recovery has now removed its final outfit triangles. Add
+        # draw-only opaque coverage afterward so it cannot retain removed faces.
+        from .opaque_coverage import finalize as finalize_transparency
+        optional['transparency_coverage']=finalize_transparency(source_mod)
         source_verified=capture(workspace,'source-only-verified',source_card,source_mod,verify=True,body_mode='source')
         outputs=[source_mod,source_card];body_verified=None
         if with_body:

@@ -59,14 +59,22 @@ def poll():
     return 1.0 if TASK else None
 
 class KK_OT_setup(bpy.types.Operator):
-    bl_idname='pmx2kk_scene.setup_environment';bl_label='首次配置：选择 KK / KKS 并自动准备环境'
+    bl_idname='pmx2kk_scene.setup_environment';bl_label='环境配置 / 环境重配置'
+    bl_description='选择 KK / KKS，强制校验并重新部署全部依赖；异常依赖下载最多重试 3 次，成功后切换到新环境'
     directory:StringProperty(subtype='DIR_PATH')
     filter_folder:bpy.props.BoolProperty(default=True,options={'HIDDEN'})
     @classmethod
     def poll(cls,context):
         from . import JOBS
         return TASK is None and not JOBS
-    def invoke(self,context,event):context.window_manager.fileselect_add(self);return {'RUNNING_MODAL'}
+    def invoke(self,context,event):
+        from . import preferences
+        prefs=preferences(context)
+        if not self.directory and prefs and prefs.game:
+            current=Path(prefs.game);manifest=current.parent/'installation.json'
+            try:self.directory=read_json(manifest)['game'] if manifest.is_file() else str(current)
+            except (OSError,ValueError,KeyError):self.directory=str(current)
+        context.window_manager.fileselect_add(self);return {'RUNNING_MODAL'}
     def execute(self,context):
         global TASK,LAST,GATE
         log=None
@@ -78,8 +86,8 @@ class KK_OT_setup(bpy.types.Operator):
             if not GATE.try_acquire():raise ValueError('另一个 Blender 正在配置 KK 环境，请等待或取消该任务后重试')
             from .setup.environment_store import select_workspace
             root=environment_root()
-            folder=select_workspace(root,game)
-            request=folder/'setup-request.json';write_json(request,dict(game=str(game),workspace=str(folder),download_cache=str(root/'downloads')))
+            folder=select_workspace(root,game,fresh=True)
+            request=folder/'setup-request.json';write_json(request,dict(game=str(game),workspace=str(folder),download_cache=str(root/'downloads'),force_refresh=True))
             for name in ['status.json']:
                 path=folder/name
                 if path.exists():path.unlink()
@@ -88,7 +96,7 @@ class KK_OT_setup(bpy.types.Operator):
                 path=folder/'worker-profile'/part;path.mkdir(parents=True,exist_ok=True);env[key]=str(path)
             log=(folder/'setup.log').open('w',encoding='utf8')
             process=launch_owned_process([bpy.app.binary_path,'--background','--factory-startup','--python-exit-code','1','--python',str(ROOT/'setup/worker.py'),'--',str(request)],stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=subprocess.CREATE_NO_WINDOW)
-            TASK=(process,folder,log);LAST=dict(phase='starting',message='开始准备本机环境；请保持 Blender 开启')
+            TASK=(process,folder,log);LAST=dict(phase='starting',message='开始全量检查与环境重建；成功后替换配置，请保持 Blender 开启')
             save_status(folder)
             bpy.app.timers.register(poll,first_interval=1.0)
             return {'FINISHED'}
@@ -129,7 +137,10 @@ def draw(layout):
         if saved.is_file():
             try:LAST=read_json(saved)
             except (OSError,ValueError):pass
-    layout.operator(KK_OT_setup.bl_idname,icon='TOOL_SETTINGS')
+    from . import preferences
+    prefs=preferences(bpy.context)
+    configured=bool(prefs and (prefs.game or prefs.fit_environment))
+    layout.operator(KK_OT_setup.bl_idname,text='环境重配置' if configured else '环境配置',icon='TOOL_SETTINGS')
     if LAST:
         layout.label(text=LAST.get('message','')[:110])
         if LAST.get('runtime_folder'):

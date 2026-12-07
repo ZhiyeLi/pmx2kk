@@ -5,7 +5,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = '0.5.4'
+VERSION = '0.5.5'
 ROOT = Path(__file__).resolve().parent
 ROLES = [('AUTO', '自动', ''), ('BODY', '身体 / 衣装', ''), ('HAIR', '头发', ''),
          ('HEAD_ACCESSORY', '头饰', ''), ('FACE', '脸部皮肤', ''), ('IRIS', '虹膜', ''),
@@ -46,11 +46,27 @@ def dependency_errors(config):
         ('sb3', 'SB3Utility 目录', 'plugins/UnityPlugin.dll'),
     ]:
         if not config.get(key) or not (Path(config[key]) / relative).is_file():
-            errors.append(label + '无效，请点击“首次配置”选择 KK / KKS 并自动准备环境')
+            errors.append(label + '无效，请点击“环境配置 / 环境重配置”选择 KK / KKS')
     for key, label in [('shader_template', '材质模板'), ('base_card', '基础女性卡'), ('fit_environment', 'KK 环境校准')]:
         if not config.get(key) or not Path(config[key]).is_file():
-            errors.append(label + '不存在，请点击“首次配置”选择 KK / KKS 并自动准备环境')
+            errors.append(label + '不存在，请点击“环境配置 / 环境重配置”选择 KK / KKS')
     return errors
+
+
+def environment_dependency_errors(config):
+    """Full binary checks for an export worker, never for each UI redraw."""
+    if not config.get('sb3'):return []
+    root=Path(config['sb3']).resolve().parent;receipt=root/'dependency-receipt.json'
+    if not receipt.is_file():return []  # Existing older/manual environments remain usable.
+    try:
+        record=read_json(receipt)
+        if record['schema']!=1 or not record['files']:raise ValueError('依赖清单格式错误')
+        for row in record['files']:
+            path=(root/row['path']).resolve()
+            if not path.is_relative_to(root) or not path.is_file() or sha256(path)!=row['sha256']:
+                return ['环境依赖损坏或缺失：'+row['path']+'；请点击“环境重配置”自动重新获取和部署依赖']
+    except (OSError,ValueError,KeyError,TypeError) as exc:return ['环境依赖清单无效，请点击“环境重配置”：'+str(exc)]
+    return []
 
 
 def stop_process(process):

@@ -17,6 +17,38 @@ def nearest(q,values,k=1):
         ids.append(ix);ds.append(np.take_along_axis(distance,ix,axis=1))
     return np.concatenate(ids),np.concatenate(ds)
 
+def match_shared_vertices(points,source,uv,source_uv,channels=(),tolerance=2e-6):
+    """Match shader seams without collapsing coincident native vertex copies.
+
+    Position and primary UV do not identify a KK vertex: the breast overlay,
+    for example, splits UV1 while keeping both of those values identical.
+    Restrict correspondence to the same surface point and primary UV first,
+    then use the remaining shader UVs to select the correct side of the seam.
+    Normals/tangents are deliberately excluded: the detail author edited them.
+    """
+    points=np.asarray(points);source=np.asarray(source);uv=np.asarray(uv);source_uv=np.asarray(source_uv)
+    matched=[];shared=[];ambiguous=0;resolved=0
+    for start in range(0,len(points),96):
+        distance=np.sum((points[start:start+96,None]-source[None])**2,axis=2)
+        same=distance<tolerance*tolerance;exact=same.any(1)
+        choice=distance.argmin(1)
+        for row in np.flatnonzero(exact):
+            ids=np.flatnonzero(same[row]);i=start+row
+            primary=np.sum((source_uv[ids]-uv[i])**2,axis=1)
+            ids=ids[primary<=primary.min()+1e-14]
+            if len(ids)>1:
+                ambiguous+=1;score=np.zeros(len(ids))
+                for authored,native in channels:
+                    if len(authored) and len(native):
+                        score+=np.sum((native[ids]-authored[i])**2,axis=1)
+                selected=int(score.argmin());resolved+=int(np.ptp(score)>1e-12)
+                choice[row]=ids[selected]
+            else:choice[row]=ids[0]
+        matched.append(choice);shared.append(exact)
+    return np.concatenate(matched),np.concatenate(shared),dict(
+        method='position_then_primary_uv_then_shader_uvs',
+        ambiguous_primary_uv_vertices=ambiguous,shader_uv_disambiguated_vertices=resolved)
+
 def local_field(point,source,target,ids,d2,evidence=None):
     local=source[ids]-point;scale=max(np.sqrt(d2.max()),1e-5)
     weight=np.exp(-d2/max(np.median(d2),1e-10));field=target[ids]-source[ids]
@@ -68,10 +100,9 @@ def transfer(body,names,game):
     if good.sum()<len(source)*.9:raise ValueError('当前身体不适用已验收的细节模板，拒绝猜测位置')
     a=points[good];b=source[ix[good,0]];ac=a.mean(0);bc=b.mean(0);u,_,vt=np.linalg.svd((a-ac).T@(b-bc));rotation=u@vt
     if np.linalg.det(rotation)<0:raise ValueError('身体细节匹配发生镜像反转')
-    aligned=(points-ac)@rotation+bc;near,dist=nearest(aligned,source,8)
-    score=dist+np.sum((d['uv'][:,None]-np.array(h.m_UV0)[near])**2,axis=2)
-    matched=near[np.arange(len(points)),score.argmin(1)]
-    exact=np.linalg.norm(aligned-source[matched],axis=1)<2e-6
+    aligned=(points-ac)@rotation+bc
+    matched,exact,correspondence=match_shared_vertices(aligned,source,d['uv'],np.asarray(h.m_UV0),
+        [(d[name],np.asarray(getattr(h,field))) for name,field in [('uv1','m_UV1'),('uv2','m_UV2')]])
     if exact.sum()<len(source)*.95:raise ValueError('身体细节与原生表面的共有顶点不足')
     novel=np.flatnonzero(~exact);neighbor,d2=nearest(aligned[novel],source,48)
     extra=np.zeros(len(novel),dtype=mp.VERTEX);extra['v'][:,6:8]=d['uv'][novel]
@@ -97,4 +128,4 @@ def transfer(body,names,game):
             result['aux'][name]=np.concatenate([original,d[name][novel]])
         else:result['aux'][name]=original
     fit_proof=dict(method='conditioned_local_affine_with_similarity_prior',regularized_points=sum(r['regularized'] for r in fit_rows),minimum_scale=min(r['minimum_scale'] for r in fit_rows),maximum_scale=max(r['maximum_scale'] for r in fit_rows))
-    return result,dict(template_guid=meta['guid'],template_sha256=meta['template_sha256'],base_vertices=len(target),detail_vertices=len(novel),shared_vertices=int(exact.sum()),vertices=len(result['vertices']),triangles=int(keep.sum()),original_vertex_indices_retained=True,original_vertices_unchanged=True,native_bones_only=True,custom_runtime_required=False,local_fit=fit_proof)
+    return result,dict(template_guid=meta['guid'],template_sha256=meta['template_sha256'],base_vertices=len(target),detail_vertices=len(novel),shared_vertices=int(exact.sum()),vertices=len(result['vertices']),triangles=int(keep.sum()),original_vertex_indices_retained=True,original_vertices_unchanged=True,native_bones_only=True,custom_runtime_required=False,local_fit=fit_proof,vertex_correspondence=correspondence)
