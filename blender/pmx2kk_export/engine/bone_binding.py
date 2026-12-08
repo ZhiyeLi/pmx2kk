@@ -21,12 +21,14 @@ for target,label,parent,required in [
     ('cf_j_hips','总腰 / Hips',None,False),('cf_j_waist01','骨盆 / 下半身',None,True),
     ('cf_j_spine01','下胸 / 上半身',None,True),('cf_j_spine02','中胸','cf_j_spine01',False),
     ('cf_j_spine03','胸部 / 上半身 2','cf_j_spine01',True),
-    ('cf_j_neck','脖子','cf_j_spine03',True),('cf_j_head','头部','cf_j_neck',True),
+    ('cf_j_neck','脖子','cf_j_spine01',True),('cf_j_head','头部','cf_j_neck',True),
     ('eye_L','左眼','cf_j_head',True),('eye_R','右眼','cf_j_head',True)]:spec(target,label,parent,required)
 # These are SOURCE ancestry constraints, not the KK output skeleton. In MMD,
 # shoulders may descend from upper-body 2 while arms branch from upper-body 1
 # (e.g. a shoulder-cancel rig). Requiring chest -> shoulder -> arm would reject
 # valid names and also make the same manual assignment impossible to confirm.
+# The neck can likewise descend from a parallel torso deform chain rather than
+# the named chest control. Keep the head/eye order strict; reject limb branches.
 for side,label in [('L','左'),('R','右')]:
     for part,title,parent,required in [('shoulder','肩','cf_j_spine01',False),('arm00','上臂','cf_j_spine01',True),
         ('forearm01','前臂','cf_j_arm00_'+side,True),('hand','手腕','cf_j_forearm01_'+side,True),
@@ -108,6 +110,16 @@ def related_targets(parent,child):
     return False
 
 
+def neck_branch_valid(name,assigned,is_parent):
+    chest=assigned.get('cf_j_spine03')
+    if chest and is_parent(name,chest):return False
+    for target in ('cf_j_shoulder_L','cf_j_shoulder_R','cf_j_arm00_L','cf_j_arm00_R',
+                   'cf_j_thigh00_L','cf_j_thigh00_R'):
+        limb=assigned.get(target)
+        if limb and (is_parent(limb,name) or is_parent(name,limb)):return False
+    return True
+
+
 def candidates(target,bones,assigned,*,include_helpers=False):
     by,is_parent=ancestry(bones);used={n for t,n in assigned.items() if t!=target and n in by}
     parent=SPECS[target]['parent']
@@ -120,6 +132,7 @@ def candidates(target,bones,assigned,*,include_helpers=False):
     allowed=[n for n in by if n not in used and (include_helpers or not helper(n))
         and (not before or before in by and is_parent(before,n))
         and all(is_parent(n,a) for a in after)]
+    if target=='cf_j_neck':allowed=[n for n in allowed if neck_branch_valid(n,assigned,is_parent)]
     # A parallel shoulder branch is valid; a shoulder BELOW its arm is not.
     if target.startswith('cf_j_arm00_'):
         shoulder=assigned.get('cf_j_shoulder_'+target[-1])
@@ -170,6 +183,8 @@ def validate(bones,assigned):
         if assigned.get(shoulder) in by and assigned.get(arm) in by and is_parent(assigned[arm],assigned[shoulder]):error(shoulder,'肩骨不能位于上臂的子层级；允许肩骨与上臂在上身中分支')
     mid=assigned.get('cf_j_spine02');upper=assigned.get('cf_j_spine03')
     if mid in by and upper in by and not is_parent(mid,upper):error('cf_j_spine02','中胸应位于胸部之前')
+    neck=assigned.get('cf_j_neck')
+    if neck in by and not neck_branch_valid(neck,assigned,is_parent):error('cf_j_neck','脖子不能与四肢形成上下级，也不能位于胸部之前；允许上身中的平行分支')
     return errors
 
 

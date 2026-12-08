@@ -57,7 +57,7 @@ def simple_image(socket):
     return node
 
 
-def material_spec(mat):
+def material_spec(mat, image_resolver=None):
     if mat is None:
         raise ValueError('存在空材质槽，请给导出面指定材质')
     nodes = mat.node_tree.nodes if mat.use_nodes and mat.node_tree else []
@@ -111,7 +111,9 @@ def material_spec(mat):
             if vector.type == 'UVMAP':
                 uv_map = vector.uv_map
         if image.size[0] == 0 or not image.has_data:
-            raise ValueError(mat.name + '：贴图丢失，请在 Blender 中重新定位图像')
+            image = image_resolver(image) if image_resolver else image
+            if image.size[0] == 0 or not image.has_data:
+                raise ValueError(mat.name + '：贴图丢失，请在 Blender 中重新定位图像')
     else:
         image = None
     original = getattr(getattr(mat, 'mmd_material', None), 'name_j', '') or mat.name
@@ -175,6 +177,28 @@ def semantic_metadata(arm, root, objects):
 
 def capture(context, directory, arm=None):
     """A source .blend library plus pixel sidecars, including unsaved paint edits."""
+    from .texture_paths import alternative_image
+    temporary=[];resolved={};relinks=[]
+    def resolve(image):
+        if image.name in resolved:return resolved[image.name]
+        if image.source!='FILE' or image.packed_file or image.is_dirty:return image
+        path=Path(bpy.path.abspath(image.filepath,library=image.library))
+        candidate=alternative_image(path)
+        if candidate is None:return image
+        loaded=bpy.data.images.load(str(candidate),check_existing=False);temporary.append(loaded)
+        loaded.colorspace_settings.name=image.colorspace_settings.name
+        loaded.alpha_mode=image.alpha_mode
+        if not loaded.size[0] or not loaded.has_data:raise ValueError('候选贴图无法读取：'+str(candidate))
+        resolved[image.name]=loaded
+        relinks.append(dict(source=str(path),resolved=str(candidate),rule='unique same-directory stem'))
+        return loaded
+    try:
+        return _capture(context,directory,arm,image_resolver=resolve,texture_relinks=relinks)
+    finally:
+        for image in temporary:bpy.data.images.remove(image)
+
+
+def _capture(context, directory, arm=None, *, image_resolver=None, texture_relinks=None):
     if context.mode != 'OBJECT':
         raise ValueError('请先切换到物体模式再导出；编辑中的顶点不会被擅自提交')
     arm = arm or find_armature(context)
@@ -196,7 +220,7 @@ def capture(context, directory, arm=None):
             mat = obj.data.materials[index]
             if mat and mat.name in materials:
                 continue
-            spec, image = material_spec(mat)
+            spec, image = material_spec(mat,image_resolver=image_resolver)
             materials[mat.name] = spec
             if image and image.name not in images:
                 pixels = np.empty(len(image.pixels), dtype=np.float32)
@@ -218,6 +242,7 @@ def capture(context, directory, arm=None):
         if row.target and row.source:
             bindings.setdefault(row.target, []).append([row.source,float(row.weight)])
     metadata = dict(schema=1, armature=arm.name, meshes=[o.name for o in meshes], materials=materials, images=images,
+                    texture_relinks=texture_relinks or [],
                     semantics=semantics, bone_overrides=overrides, bone_bindings=bone_bindings, expressions=bindings,
                     name=settings.display_name or getattr(getattr(root,'mmd_root',None),'name','') or arm.name,
                     source_blend=bpy.data.filepath, face_skin_match=False, optional_body=settings.optional_body,

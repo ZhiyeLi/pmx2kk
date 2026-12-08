@@ -8,6 +8,26 @@ from source_semantics import eye_mapping
 def bone(name,parent=None,**kw):return dict(name=name,parent=parent,**kw)
 
 class IncrementalBinding(unittest.TestCase):
+    def test_neck_on_parallel_deform_torso(self):
+        bones=self.split_arm_rig()
+        bones += [bone('torso_deform_a','cf_j_spine01'),bone('torso_deform_b','torso_deform_a'),bone('neck_offset','torso_deform_b')]
+        next(b for b in bones if b['name']=='cf_j_neck')['parent']='neck_offset'
+        for selected in ({},{'cf_j_neck':'cf_j_neck'}):
+            result=solve(bones,selected)
+            self.assertTrue(result['complete'],result['errors'])
+            self.assertEqual(result['bindings']['cf_j_head'],'cf_j_head')
+            self.assertEqual(result['bindings']['eye_L'],'左目')
+
+    def test_parallel_neck_keeps_anatomical_guards(self):
+        for parent in ('cf_j_arm00_L','cf_j_thigh00_R','unrelated'):
+            bones=self.split_arm_rig();assigned=solve(bones)['bindings']
+            bones.append(bone('unrelated'))
+            next(b for b in bones if b['name']=='cf_j_neck')['parent']=parent
+            self.assertIn('cf_j_neck',validate(bones,assigned))
+        bones=self.split_arm_rig();assigned=solve(bones)['bindings']
+        next(b for b in bones if b['name']=='cf_j_spine03')['parent']='cf_j_neck'
+        self.assertIn('cf_j_neck',validate(bones,assigned))
+
     def split_arm_rig(self):
         # Generic source topology: chest/shoulder and upper arm are siblings.
         bones=[bone(t,s['parent']) for t,s in SPECS.items() if not t.startswith('eye_')]
