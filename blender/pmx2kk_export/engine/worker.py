@@ -44,7 +44,9 @@ def inspect(r,job):
     from source_bone_morphs import bake as bake_bone_morphs
     baked_bone_morphs=bake_bone_morphs(arm,meshes,arm.parent)
     matrix=arm.matrix_world.copy();arm.parent=None;arm.matrix_world=matrix
+    from deform_bones import mmd_grant
     bones=[dict(name=b.name,original=arm.pose.bones[b.name].mmd_bone.name_j,english=arm.pose.bones[b.name].mmd_bone.name_e,head=list(arm.matrix_world@b.head_local),
+                mmd_grant=mmd_grant(arm.pose.bones[b.name].mmd_bone),
                 tail=list(arm.matrix_world@b.tail_local),parent=b.parent.name if b.parent else None) for b in arm.data.bones]
     mapping,anchors,missing=map_bones(bones,r.get('bone_overrides'))
     from source_semantics import eye_mapping

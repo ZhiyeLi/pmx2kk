@@ -130,7 +130,7 @@ ALIASES=bone_targets()
 REQUIRED=['cf_j_'+n for n in ['waist01','spine01','spine03','neck','head']]+[
     'cf_j_'+n+'_'+s for s in ['L','R'] for n in ['arm00','forearm01','hand','thigh00','leg01','foot']]
 
-def map_bones(bones,overrides=None):
+def map_bones(bones,overrides=None,*,deform_sources=None):
     result={};overrides=overrides or {}
     for b in bones:
         if b['name'] in overrides:
@@ -139,6 +139,13 @@ def map_bones(bones,overrides=None):
         for name in [b['name'],b.get('original',''),b.get('english','')]:
             if canonical(name) in ALIASES:result[b['name']]=ALIASES[canonical(name)];break
     _english_torso(bones,result,overrides)
+    if __package__:from .deform_bones import limb_deform_sources
+    else:from deform_bones import limb_deform_sources
+    # Full-copy deform chains can run parallel to the named control hierarchy.
+    # Ancestor fallback alone incorrectly binds their knees/ankles to the thigh.
+    followers=limb_deform_sources(bones,result,overrides)
+    for name,driver in followers.items():result[name]=result[driver]
+    if deform_sources is not None:deform_sources.update(followers)
     # Prefer PMX deform D bones over control bones for fitting landmarks.
     anchors={}
     for name,target in result.items():

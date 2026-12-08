@@ -82,7 +82,9 @@ def trim(o,z,upper):
     bm.to_mesh(o.data);bm.free()
 
 def fit_body(parts,r,job,report,arm,cache,head):
-    source={b['name']:b for b in report['bones']};mapping,anchors,missing=map_bones(report['bones'],r['bone_overrides'])
+    source={b['name']:b for b in report['bones']};deform_sources={}
+    mapping,anchors,missing=map_bones(report['bones'],r['bone_overrides'],deform_sources=deform_sources)
+    write_json(job/'deform-bone-mapping.json',dict(followers=[dict(source=n,driver=d,target=mapping[n]) for n,d in deform_sources.items()]))
     if missing:raise ValueError('缺少必需骨骼映射：'+', '.join(missing))
     target={b.name:arm.matrix_world@b.head_local for b in arm.data.bones}
     ends={'cf_j_spine01':'cf_j_spine03','cf_j_spine03':'cf_j_neck','cf_j_neck':'cf_j_head'}
@@ -125,6 +127,7 @@ def fit_body(parts,r,job,report,arm,cache,head):
                 transforms[name]=(h,t,q.to_matrix()@linear)
     for name,dest in mapping.items():
         if dest.startswith('cf_j_toes_'):transforms[name]=transforms[anchors['cf_j_foot_'+dest[-1]]]
+    for name,driver in deform_sources.items():transforms[name]=transforms[driver]
     def mapped(n):
         original=n;seen=set()
         while n not in mapping and n in source and n not in seen:
@@ -136,7 +139,7 @@ def fit_body(parts,r,job,report,arm,cache,head):
     profile=load_profile(r)
     if profile and profile['profile'].get('preserve_source_shell'):
         from source_shell import SourceShell
-        shell=SourceShell(profile['profile'],source,mapping,anchors,ends,head)
+        shell=SourceShell(profile['profile'],source,mapping,anchors,ends,head,deform_sources)
         head['source_shell']=shell
     from body_follow import BodyFollow
     allowed=set.intersection(*[{b['name'] for b in read_json(cache/label/'frames.json')} for label in ['outfit','outfit_low']])

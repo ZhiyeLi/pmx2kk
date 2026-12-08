@@ -5,6 +5,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 from .common import write_json, sha256
+from .engine.deform_bones import mmd_grant
 
 
 def find_armature(context):
@@ -127,7 +128,8 @@ def semantic_metadata(arm, root, objects):
         p = arm.pose.bones[b.name]
         mmd = getattr(p, 'mmd_bone', None)
         bones.append(dict(name=b.name, original=getattr(mmd, 'name_j', '') or b.get('pmx2kk_original', b.name),
-                          english=getattr(mmd, 'name_e', ''), target=b.get('pmx2kk_target', '')))
+                          english=getattr(mmd, 'name_e', ''), target=b.get('pmx2kk_target', ''),
+                          mmd_grant=mmd_grant(mmd)))
     model = getattr(root, 'mmd_root', None) if getattr(root,'mmd_type','')=='ROOT' else None
     if model is None and arm.get('pmx2kk_semantics'):
         saved=json.loads(arm['pmx2kk_semantics'])
@@ -135,6 +137,7 @@ def semantic_metadata(arm, root, objects):
         for b in bones:
             if b['name'] in old:
                 b['original']=old[b['name']]['original'];b['english']=old[b['name']]['english']
+                b['mmd_grant']=old[b['name']].get('mmd_grant',{})
         saved['bones']=bones
         current={b['name'] for b in bones}
         for rigid in saved['physics']['rigids']:

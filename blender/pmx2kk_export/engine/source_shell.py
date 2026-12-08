@@ -10,7 +10,7 @@ C=Matrix(((-1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1))) # Unity -> Blender
 U=C.inverted()
 
 class SourceShell:
-    def __init__(self,profile,source,mapping,anchors,ends,head):
+    def __init__(self,profile,source,mapping,anchors,ends,head,deform_sources=None):
         self.runtime={b['name']:Matrix([b['matrix'][i:i+4] for i in range(0,16,4)]) for b in read_json(profile['target_rig_snapshot'])['bones']}
         self.bind={n:Matrix([v[i:i+4] for i in range(0,16,4)]) for n,v in profile['bind_matrices'].items()}
         self.skin={n:self.runtime[n]@self.bind[n].inverted() for n in self.bind if n in self.runtime}
@@ -37,6 +37,11 @@ class SourceShell:
         for name,dest in mapping.items():
             if dest.startswith('cf_j_toes_'):
                 self.transforms[name]=self.transforms[anchors['cf_j_foot_'+dest[-1]]]
+        # The follower pivot can be slightly offset for PMX corrective skinning.
+        # Once collapsed onto one native joint it must share the driver's neutral
+        # transform; otherwise mixed control/follower weights split the surface.
+        for name,driver in (deform_sources or {}).items():
+            self.transforms[name]=self.transforms[driver]
 
     def desired_normal_matrix(self,ancestor):
         dest=self.mapping[ancestor]

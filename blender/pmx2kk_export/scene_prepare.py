@@ -173,7 +173,8 @@ def prepare(directory, job, recipe):
     bone_aliases = {b['name']:b for b in metadata['semantics']['bones']}
     bones = [dict(name=b.name, original=bone_aliases.get(b.name,{}).get('original',b.name),
                   english=bone_aliases.get(b.name,{}).get('english',''), head=list(frame@arm.matrix_world@b.head_local),
-                  tail=list(frame@arm.matrix_world@b.tail_local), parent=b.parent.name if b.parent else None) for b in arm.data.bones]
+                  tail=list(frame@arm.matrix_world@b.tail_local), parent=b.parent.name if b.parent else None,
+                  mmd_grant=bone_aliases.get(b.name,{}).get('mmd_grant',{})) for b in arm.data.bones]
     explicit={name:target for target,name in metadata.get('bone_bindings',{}).items()}
     for b in bones:
         if b['name'] in explicit:b['binding_anchor']=explicit[b['name']]
