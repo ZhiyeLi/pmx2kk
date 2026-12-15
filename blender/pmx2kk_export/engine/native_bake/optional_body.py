@@ -35,7 +35,8 @@ def generate(workspace,job,output,with_body=True,game=None):
     cheeks=[world('cf_J_CheekLow_s_'+side)[:3,3] for side in ('L','R')]
     tri,colors,target,seeds,color_evidence=source_samples(face,head_source['parts'],items['face']['textures'],cheeks)
     skin_surfaces=[(face['triangles'][i+1].reshape(-1,3),items['face']['textures'][i+1]) for i,part in enumerate(head_source['parts']) if part['role']=='FACE']
-    target,brightest=brightest_skin(face,head_source['parts'],items['face']['textures'],seeds)
+    if with_body:
+        target,brightest=brightest_skin(face,head_source['parts'],items['face']['textures'],seeds,target)
     from .head_recovery import recover
     from .head_recovery_bundle import move
     original_face_vertices=len(face['vertices']);original_shapes=face['shapes']

@@ -84,6 +84,8 @@ class OptionalPipelineTests(unittest.TestCase):
             self.assertEqual(events,['native','bundle'])
             self.assertEqual(proof['head_added_faces'],0)
             self.assertTrue(proof['body_detail']['synthetic_resource'])
+            with patch.object(ob,'brightest_skin',side_effect=AssertionError('body-only color lookup')):
+                self.assertFalse(ob.generate(work,root,root/'source',with_body=False)['body_generated'])
             self.assertLess(proof['bottom_gap'],1e-6);self.assertLess(proof['top_gap'],1e-6)
 
 

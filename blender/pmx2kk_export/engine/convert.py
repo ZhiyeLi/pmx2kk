@@ -59,11 +59,13 @@ def mesh_limit(o,r):
     before=len(o.data.vertices)
     if before<=60000:return dict(before=before,after=before,simplified=False)
     if not r['settings'].get('simplify_large_meshes'):
-        raise ValueError(f'{o.name} 有 {before} 顶点，超过原版 KK 单网格限制；请启用“允许简化超大网格”并检查结果，或先在源副本中减面')
+        part='头发和头饰' if o.name.startswith('pmx2kk_hair') else '衣装和身体'
+        raise ValueError(f'{part}合并后有 {before:,} 个顶点，超过 60,000。请在 3D 视图按 N → KK → 勾选“允许简化超大网格”，然后重新导出。也可手动减面。')
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
     for _ in range(3):
         if len(o.data.vertices)<=55000:break
         mod=o.modifiers.new('KK vertex budget','DECIMATE');mod.ratio=50000/len(o.data.vertices)
+        bpy.ops.object.modifier_move_to_index(modifier=mod.name,index=0)
         bpy.ops.object.modifier_apply(modifier=mod.name)
     if len(o.data.vertices)>55000:raise ValueError('减面仍超出顶点预算，请手动处理网格')
     # Decimation interpolates weights; normalize to the four influences supported
@@ -72,7 +74,7 @@ def mesh_limit(o,r):
         weights=sorted([(g.group,g.weight) for g in v.groups if g.weight>1e-8],key=lambda x:-x[1])[:4]
         total=sum(w for _,w in weights)
         if total<=0:raise ValueError('减面产生未蒙皮顶点')
-        for g in list(v.groups):o.vertex_groups[g.group].remove([v.index])
+        for group in [g.group for g in v.groups]:o.vertex_groups[group].remove([v.index])
         for group,w in weights:o.vertex_groups[group].add([v.index],w/total,'REPLACE')
     return dict(before=before,after=len(o.data.vertices),simplified=True)
 

@@ -47,6 +47,24 @@ class BodyAttributeTests(unittest.TestCase):
             with self.assertRaises(ValueError):read(str(path)+'.aux',n+1)
 
     @unittest.skipIf(Image is None,'Pillow dependency not loaded')
+    def test_collapsed_uv_uses_opaque_cheeks_not_unrelated_atlas_pixels(self):
+        from native_bake.body_color import source_samples
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'skin.png';pixels=np.full((32,32,4),255,np.uint8)
+            pixels[16,16,:3]=[205,161,142];Image.fromarray(pixels).save(path)
+            vertices=np.zeros(3,dtype=mp.VERTEX)
+            vertices['v'][:,:3]=[[0,0,0],[1,0,0],[0,1,0]]
+            vertices['v'][:,6:8]=[16.5/32,15.5/32]
+            args=(dict(vertices=vertices,triangles=[np.array([],int),np.arange(3)]),[dict(role='FACE')],['',str(path)])
+            cheeks=np.array([[.2,.3,0],[.4,.3,0]])
+            _,_,color,seeds,_=source_samples(*args,cheeks)
+            target,proof=brightest_skin(*args,seeds,color)
+            self.assertEqual(proof['covered_opaque_pixels'],0)
+            np.testing.assert_allclose(srgb(target),pixels[16,16,:3]/255)
+            pixels[16,16,3]=0;Image.fromarray(pixels).save(path)
+            with self.assertRaisesRegex(ValueError,'不透明'):source_samples(*args,cheeks)
+
+    @unittest.skipIf(Image is None,'Pillow dependency not loaded')
     def test_highest_skin_luminance_excludes_separate_white_eye_island(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'skin.png';pixels=np.full((32,32,4),255,np.uint8);pixels[:,:16,:3]=[240,210,180];Image.fromarray(pixels).save(path)

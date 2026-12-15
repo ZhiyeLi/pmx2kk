@@ -68,7 +68,7 @@ def run(request_path):
                materials={},bone_overrides=data['bone_overrides'],confirmed=True,
                settings=dict(height_mode=data['height_mode'],face_skin_match=False,optional_body=bool(data.get('optional_body',True)),proportion_mode='AUTO',fit_environment=cfg['fit_environment'],
                face_mode='SOURCE',eye_refine=True,import_scale=1.,body_width=1.,face_strength=1.,hair_scale=1.,hair_offset=[0,0,0],hood_cut=1.,
-               hair_physics=data['hair_physics'],damping=.55,stiffness=.85,elasticity=.35,inertia=.8,outline=0.,simplify_large_meshes=False))
+               hair_physics=data['hair_physics'],damping=.55,stiffness=.85,elasticity=.35,inertia=.8,outline=0.,simplify_large_meshes=bool(data.get('simplify_large_meshes',False))))
         status('preparing','正在读取当前场景、贴图和形态键',job=str(job),progress=.05)
         from auto_fit import environment
         environment(r)
@@ -96,6 +96,16 @@ def run(request_path):
         if not all(p.is_file() and p.stat().st_size>8 for p in outputs):raise ValueError('没有生成完整的人物卡与 zipmod')
         from native_bake.pipeline import bake
         outputs,native_evidence=bake(r,job,cfg,status)
+        notes=[]
+        fit=read_json(job/'fit.json')
+        for part,label in [('body','衣装'),('hair','头发')]:
+            budget=fit[part]['vertex_budget']
+            if budget['simplified']:
+                notes.append(f"{label}已简化，请复核关节和细节")
+                automation['warnings'].append(dict(code='MESH_SIMPLIFIED',part=part,**budget))
+        if native_evidence['optional_body'].get('brightest_skin',{}).get('method')=='opaque cheek surface':
+            notes.append('身体已采用脸颊肤色，请复核色差')
+            automation['warnings'].append(dict(code='CHEEK_COLOR_FALLBACK',part='body',detail=notes[-1]))
         target=Path(request['target'])
         status('publishing','正在写入人物卡与 zipmod',job=str(job),progress=.98)
         destinations=publish_pair(outputs,target)
@@ -105,7 +115,7 @@ def run(request_path):
                       job=str(job),warnings=automation['warnings'],game_verified=True,
                       verification_scope='native resource loading and geometry; manual pose acceptance still required')
         write_json(task/'delivery.json',delivery)
-        status('complete','已导出原始模型'+('及可选 KK 身体包' if len(destinations)==4 else '')+'（无需 PMX2KK DLL）',job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=None,warnings=automation['warnings'])
+        status('complete','已导出原始模型'+('及可选 KK 身体包' if len(destinations)==4 else '')+'（无需 PMX2KK DLL）'+'。'.join(notes),job=str(job),progress=1,outputs=[str(p) for p in destinations],runtime_plugin=None,warnings=automation['warnings'])
     except Exception as exc:
         from bone_binding import BindingRequired
         if isinstance(exc,BindingRequired):status('needs_binding',str(exc),binding_issues=exc.issues,traceback=traceback.format_exc())

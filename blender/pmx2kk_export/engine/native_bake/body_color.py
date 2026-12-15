@@ -34,7 +34,7 @@ def source_samples(face,parts,textures,cheeks):
     seeds=[];samples=[];evidence=[]
     for cheek in cheeks:
         nearest=np.argmin(np.where(usable,np.linalg.norm(centers-cheek,axis=1),np.inf))
-        if not usable[nearest]:raise ValueError('脸颊区域没有可采样的不透明皮肤面')
+        if not usable[nearest]:raise ValueError('脸颊区域没有可采样的不透明皮肤面。请检查脸部材质分类、UV 和贴图 Alpha，排除透明特效材质后重新导出。')
         center=centers[nearest];d=np.linalg.norm(centers-center,axis=1)
         w=np.exp(-.5*(d/max(radius,1e-8))**2)*area*usable*(d<radius*2)
         # Each source material keeps its own UV island. No new face UV is made.
@@ -75,7 +75,7 @@ def boundary_trends(points,tri,colors,seeds,boundary):
         slopes.append(slope);paths.append(dict(vertex=int(end),reachable=True,length=float(dist[end]),path_vertices=len(path),cheek_rgb=colors[path[0],:3].tolist(),edge_rgb=colors[end,:3].tolist()))
     return np.array(slopes),paths
 
-def brightest_skin(face,parts,textures,seeds=()):
+def brightest_skin(face,parts,textures,seeds=(),cheek_linear=None):
     """Bright source skin, excluding painted whites/blush on the same mesh."""
     from PIL import Image,ImageDraw,ImageFilter
     skin_tri=np.concatenate([face['triangles'][i+1].reshape(-1,3) for i,p in enumerate(parts) if p['role']=='FACE'])
@@ -104,7 +104,15 @@ def brightest_skin(face,parts,textures,seeds=()):
         value=float(linear(rgb)@np.array([.2126,.7152,.0722]))
         if best is None or value>best:
             best=value;evidence=dict(method='supported bright skin hue on cheek-connected opaque UV coverage; reject painted whites/blush and isolated highlights',material_slot=slot,rgb=rgb.tolist(),linear_luminance=value,**details)
-    if evidence is None:raise ValueError('头部皮肤 UV 内没有可靠的不透明颜色样本')
+    if evidence is None:
+        # A narrow or collapsed UV island can vanish under the 3x3 erosion.
+        # Reuse only the already verified opaque surface samples, never pixels
+        # outside the skin mask or a guessed default skin color.
+        fallback=np.asarray(cheek_linear,dtype=float)
+        if seeds and fallback.shape==(3,) and np.isfinite(fallback).all() and np.all((fallback>=0)&(fallback<=1)):
+            return fallback,dict(method='opaque cheek surface',sampling_fallback='empty eroded UV mask',
+                                 covered_opaque_pixels=0,rgb=srgb(fallback).tolist())
+        raise ValueError('头部皮肤 UV 无有效样本，请检查脸部材质分类、UV 和贴图透明度')
     evidence['covered_opaque_pixels']=count
     return linear(evidence['rgb']),evidence
 

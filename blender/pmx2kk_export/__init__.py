@@ -1,5 +1,5 @@
 """PMX2KK Scene Export: import, edit, export. No source PMX round trip."""
-bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,5,2),'blender':(4,5,0),
+bl_info = {'name':'PMX2KK Scene Export','author':'PMX2KK contributors','version':(0,5,5,3),'blender':(4,5,0),
            'location':'File > Import / Export; 3D View > KK','description':'Export the edited character directly to a KK card and zipmod','category':'Import-Export'}
 
 import importlib
@@ -100,6 +100,8 @@ class KKExpression(bpy.types.PropertyGroup):
 
 
 class KKCharacter(bpy.types.PropertyGroup):
+    simplify_large_meshes:BoolProperty(name='允许简化超大网格',default=False,
+        description='合并后的衣装或头发超过 60,000 顶点时，仅简化导出副本。导出后请检查细节和关节蒙皮')
     display_name:StringProperty(name='角色名称')
     face_skin_match:BoolProperty(name='面部肤色对齐身体',default=False)
     optional_body:BoolProperty(name='附带可选 KK 身体包',description='单独生成身体 zipmod 和示例卡；主卡仅显示原始 PMX 网格',default=True)
@@ -240,6 +242,11 @@ class KK_OT_export(bpy.types.Operator,ExportHelper):
         except Exception as exc:self.report({'ERROR'},str(exc));return {'CANCELLED'}
     def draw(self,context):
         self.layout.label(text='导出当前角色；源场景与原 PMX 保持不变。')
+        try:settings=find_armature(context).pmx2kk_character
+        except ValueError:return
+        self.layout.prop(settings,'simplify_large_meshes')
+        self.layout.label(text='衣装或头发合并后超过 60,000 顶点时启用')
+        self.layout.label(text='仅简化导出副本，请复核细节和关节动作')
         self.layout.label(text='生成原始模型 .zipmod 与 .png；可附带独立 KKBody 包。')
     def execute(self,context):
         try:
@@ -296,6 +303,8 @@ class KK_PT_main(bpy.types.Panel):
         except ValueError:arm=None
         if arm:
             s=arm.pmx2kk_character;l.prop(s,'display_name')
+            l.prop(s,'simplify_large_meshes')
+            if s.simplify_large_meshes:l.label(text='仅简化超限副本，请复核细节和关节',icon='INFO')
             row=l.row();row.enabled=not JOBS;row.operator('pmx2kk_scene.bind_bones',text='检查骨骼绑定',icon='BONE_DATA').armature_name=arm.name
             row=l.row();row.enabled=not JOBS and setup_ui.TASK is None;row.operator('export_scene.pmx2kk_character',text='导出 KK 人物',icon='EXPORT')
         else:l.label(text='导入角色，或选中已有角色骨架')
